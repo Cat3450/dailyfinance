@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Finanzas Diario" />
-  <title>Resumen Financiero Diario — En Directo</title>
+  <title>Resumen Financiero Diario — EUR</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
@@ -27,38 +27,38 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     .ticker-wrap { overflow: hidden; white-space: nowrap; }
-    .ticker-move { display: inline-flex; animation: ticker 35s linear infinite; }
+    .ticker-move { display: inline-flex; animation: ticker 42s linear infinite; }
     .ticker-move:hover { animation-play-state: paused; }
     @keyframes ticker {
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
-    .pulse-dot {
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
+    .pulse-dot { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     @keyframes pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.35; }
     }
     .tab-content { display: none; }
     .tab-content.active { display: block; animation: fadeIn 0.25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 1rem); }
+    .modal-open { overflow: hidden; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 min-h-screen transition-colors duration-200 pb-20 md:pb-8">
 
-  <!-- CINTA DE MERCADOS EN DIRECTO (TICKER) -->
+  <!-- CINTA DE MERCADOS (TICKER CLICABLE) -->
   <div class="bg-slate-900 text-slate-100 border-b border-slate-800 text-xs py-2 sticky top-0 z-50">
     <div class="ticker-wrap">
-      <div id="live-ticker" class="ticker-move items-center gap-8 px-4">
-        <!-- Se llena dinámicamente con JS -->
-      </div>
+      <div id="live-ticker" class="ticker-move items-center gap-8 px-4"></div>
     </div>
   </div>
 
-  <!-- CABECERA CON RELOJ EN DIRECTO Y ESTADO DE BOLSAS -->
+  <!-- CABECERA -->
   <header class="glass bg-white/85 dark:bg-[#0b0f19]/85 border-b border-slate-200 dark:border-slate-800 sticky top-[33px] z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -70,21 +70,17 @@
           <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
               <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
-              EN DIRECTO
+              EN VIVO
             </span>
             <span>•</span>
             <span id="live-clock" class="font-mono font-semibold text-slate-700 dark:text-slate-200">--:--:--</span>
-            <span class="hidden sm:inline">CET</span>
+            <span class="hidden sm:inline">CET • EUR (€)</span>
           </div>
         </div>
       </div>
 
-      <!-- Estado de mercados -->
-      <div class="hidden lg:flex items-center gap-2 text-xs" id="market-status-badges">
-        <!-- Se calcula automáticamente con JS según hora de Madrid -->
-      </div>
+      <div class="hidden lg:flex items-center gap-2 text-xs" id="market-status-badges"></div>
 
-      <!-- Acciones -->
       <div class="flex items-center gap-2">
         <span id="last-updated-badge" class="hidden sm:inline-flex text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
           Actualizado: cargando...
@@ -111,13 +107,10 @@
 
     <!-- PESTAÑA 1: RESUMEN Y NOTICIAS DESTACADAS -->
     <section id="tab-resumen" class="tab-content active space-y-6">
-      <!-- Estado de mercados en móvil -->
       <div class="lg:hidden flex flex-wrap gap-2 text-xs" id="market-status-badges-mobile"></div>
 
-      <!-- KPIs rápidos -->
       <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4"></div>
 
-      <!-- Resumen Ejecutivo + Gráfico rápido -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-4">
@@ -125,7 +118,7 @@
               <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
               Resumen Ejecutivo del Día
             </h2>
-            <span class="text-xs font-medium text-slate-400">Edición diaria 9:00</span>
+            <span id="edition-badge" class="text-xs font-medium text-slate-400">Edición diaria 9:00 / 21:00</span>
           </div>
           <ul id="executive-summary-list" class="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300"></ul>
         </div>
@@ -138,7 +131,6 @@
         </div>
       </div>
 
-      <!-- NOTICIAS DESTACADAS -->
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold flex items-center gap-2">
@@ -153,16 +145,61 @@
 
     <!-- PESTAÑA 2: MERCADOS EN DIRECTO -->
     <section id="tab-mercados" class="tab-content space-y-6">
+
+      <!-- PANEL PARA AÑADIR SÍMBOLOS (OPCIÓN A: localStorage + AUTOCOMPLETADO) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold flex items-center gap-2">
+              <span class="text-blue-500">+</span> Añadir símbolo a mis mercados
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Se guarda en este dispositivo. Prueba escribiendo <strong class="text-slate-700 dark:text-slate-200">SOL</strong> (Solana) o <strong class="text-slate-700 dark:text-slate-200">SAN</strong> (Banco Santander).
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="crypto-live-status" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              Cripto: sincronizando...
+            </span>
+            <button id="crypto-refresh-btn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              ↻ Refrescar cripto
+            </button>
+          </div>
+        </div>
+
+        <div class="relative max-w-2xl">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input
+                id="add-symbol-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Buscar por nombre o ticker (ej. SOL, SAN, AAPL, NVDA, Oro, Repsol)..."
+                class="w-full text-sm pl-4 pr-9 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button id="clear-add-input" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm px-1" title="Limpiar">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista desplegable de autocompletado -->
+          <div id="autocomplete-dropdown" class="hidden absolute left-0 right-0 mt-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl max-h-80 overflow-y-auto z-50 divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+      </div>
+
+      <!-- TABLA DE MERCADOS -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold">Pulso de los Mercados</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Cotizaciones con actualización simulada intradía de muestra + cierre oficial en data.json</p>
+            <h2 class="text-lg font-bold">Pulso de los Mercados (EUR)</h2>
+            <p id="data-source-note" class="text-xs text-slate-500 dark:text-slate-400">Pulsa cualquier activo para abrir su ficha técnica con TradingView y noticias del día.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <input id="market-search" type="text" placeholder="Buscar activo (ej. IBEX, BTC, Oro)..." class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="market-search" type="text" placeholder="Filtrar tabla..." class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <select id="market-filter" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <option value="all">Todas las categorías</option>
+              <option value="custom">Solo mis añadidos</option>
               <option value="Renta variable">Renta variable</option>
               <option value="Renta fija">Renta fija / Bonos</option>
               <option value="Materias primas">Materias primas y Divisas</option>
@@ -175,11 +212,12 @@
           <table class="w-full text-sm text-left border-collapse">
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
-                <th class="py-3 px-3">Activo / Índice</th>
+                <th class="py-3 px-3">Activo / Símbolo</th>
                 <th class="py-3 px-3">Categoría</th>
                 <th class="py-3 px-3 text-right">Nivel</th>
-                <th class="py-3 px-3 text-right">Var. 1D</th>
+                <th class="py-3 px-3 text-right">Var. 1D / 24h</th>
                 <th class="py-3 px-3">Lectura clave</th>
+                <th class="py-3 px-2 text-right w-10"></th>
               </tr>
             </thead>
             <tbody id="markets-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
@@ -187,6 +225,18 @@
         </div>
       </div>
 
+      <!-- WIDGETS EN DIRECTO DE TRADINGVIEW PARA ACCIONES/ETFs/COMMODITIES AÑADIDOS POR EL USUARIO -->
+      <div id="custom-tv-section" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold">Mis símbolos en directo (TradingView)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cotizaciones reales servidas directamente por los widgets oficiales de TradingView. Pulsa el botón de ficha para ver gráfico y noticias.</p>
+          </div>
+        </div>
+        <div id="custom-tv-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- GRÁFICO BONOS -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Rentabilidad de Bonos Soberanos a 10 Años (%)</h3>
         <div class="relative h-[260px]">
@@ -219,6 +269,73 @@
 
   </main>
 
+  <!-- MODAL: FICHA TÉCNICA DE ACTIVO + TRADINGVIEW + NOTICIAS -->
+  <div id="asset-modal" class="hidden fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full md:max-w-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <!-- Header modal -->
+      <div class="sticky top-0 z-20 glass bg-white/95 dark:bg-slate-900/95 px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <h2 id="modal-title" class="text-lg md:text-xl font-extrabold leading-tight">Activo</h2>
+            <span id="modal-symbol-badge" class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="modal-category-badge" class="font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400"></span>
+            <span id="modal-source-badge" class="text-slate-500 dark:text-slate-400"></span>
+          </div>
+        </div>
+        <button id="modal-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0" title="Cerrar">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Métricas clave -->
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Nivel / Precio actual</div>
+            <div class="flex items-baseline gap-3">
+              <span id="modal-price" class="text-2xl md:text-3xl font-extrabold font-mono">--</span>
+              <span id="modal-change" class="text-sm font-mono font-bold px-2.5 py-0.5 rounded-full">--</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a id="modal-tv-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm">
+              Gráfico en TradingView ↗
+            </a>
+            <a id="modal-tv-news-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+              Noticias TradingView ↗
+            </a>
+          </div>
+        </div>
+
+        <p id="modal-lectura" class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60 leading-relaxed"></p>
+
+        <!-- Gráfico oficial de TradingView en directo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gráfico interactivo en directo (TradingView)</h3>
+            <span id="modal-tv-symbol-text" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <div id="modal-tv-chart-container" class="w-full h-[320px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950"></div>
+        </div>
+
+        <!-- Últimas noticias de data.json relacionadas -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-emerald-500"></span>
+              Últimas noticias relacionadas del informe
+            </h3>
+            <span id="modal-news-edition" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div id="modal-news-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- NAVEGACIÓN INFERIOR (MÓVIL / IPHONE) -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 glass bg-white/90 dark:bg-[#0b0f19]/90 border-t border-slate-200 dark:border-slate-800 z-50 pb-safe">
     <div class="grid grid-cols-4 text-[11px] font-medium">
@@ -238,15 +355,186 @@
   </nav>
 
   <script>
-    // DATOS DE RESPALDO (22 de diciembre de 2026) por si data.json aún no existe
+    // =========================================================================
+    // 1. UTILIDADES DE SEGURIDAD Y FORMATO
+    // =========================================================================
+    const STORAGE_KEY = 'rf_custom_symbols_v1';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url, window.location.href);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch (e) {}
+      return '#';
+    }
+
+    function normalizeText(str) {
+      return String(str ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function formatNivel(val, sufijo) {
+      if (val === null || val === undefined || val === '' || Number.isNaN(val)) return 'En vivo TV';
+      const num = Number(val);
+      if (!Number.isFinite(num)) return String(val);
+      if (sufijo === '%') {
+        return num.toFixed(2).replace('.', ',') + '%';
+      }
+      if (num > 0 && num < 0.01) {
+        return num.toFixed(6).replace('.', ',') + (sufijo || '');
+      }
+      if (num > 0 && num < 10) {
+        return num.toFixed(4).replace('.', ',') + (sufijo || '');
+      }
+      return num.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (sufijo || '');
+    }
+
+    function formatPct(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return '—';
+      const sign = n > 0 ? '+' : '';
+      return `${sign}${n.toFixed(2).replace('.', ',')}%`;
+    }
+
+    function getTradingViewChartUrl(tvSymbol) {
+      return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol || 'BME:IBEX')}`;
+    }
+
+    function getTradingViewNewsUrl(tvSymbol) {
+      const clean = String(tvSymbol || 'BME:IBEX').replace(':', '-');
+      return `https://www.tradingview.com/symbols/${encodeURIComponent(clean)}/news/`;
+    }
+
+    // =========================================================================
+    // 2. CATÁLOGO LOCAL PARA AUTOCOMPLETADO (ESPAÑA, GLOBAL, CRIPTO, ETFs, ETC.)
+    // =========================================================================
+    const SYMBOL_CATALOG = [
+      // --- CRIPTOMONEDAS (EUR en directo con CoinGecko) ---
+      { simbolo: "BTC-EUR", nombre: "Bitcoin", categoria: "Criptoactivos", tvSymbol: "BINANCE:BTCEUR", coingeckoId: "bitcoin", sufijo: " €", keywords: ["bitcoin", "btc", "cripto", "criptomoneda"] },
+      { simbolo: "ETH-EUR", nombre: "Ethereum", categoria: "Criptoactivos", tvSymbol: "BINANCE:ETHEUR", coingeckoId: "ethereum", sufijo: " €", keywords: ["ethereum", "eth", "ether", "cripto"] },
+      { simbolo: "SOL-EUR", nombre: "Solana", categoria: "Criptoactivos", tvSymbol: "BINANCE:SOLEUR", coingeckoId: "solana", sufijo: " €", keywords: ["solana", "sol", "cripto", "altcoin"] },
+      { simbolo: "XRP-EUR", nombre: "XRP (Ripple)", categoria: "Criptoactivos", tvSymbol: "BINANCE:XRPEUR", coingeckoId: "ripple", sufijo: " €", keywords: ["xrp", "ripple", "cripto"] },
+      { simbolo: "ADA-EUR", nombre: "Cardano", categoria: "Criptoactivos", tvSymbol: "BINANCE:ADAEUR", coingeckoId: "cardano", sufijo: " €", keywords: ["cardano", "ada", "cripto"] },
+      { simbolo: "DOGE-EUR", nombre: "Dogecoin", categoria: "Criptoactivos", tvSymbol: "BINANCE:DOGEEUR", coingeckoId: "dogecoin", sufijo: " €", keywords: ["dogecoin", "doge", "cripto"] },
+      { simbolo: "BNB-EUR", nombre: "BNB", categoria: "Criptoactivos", tvSymbol: "BINANCE:BNBEUR", coingeckoId: "binancecoin", sufijo: " €", keywords: ["bnb", "binance", "cripto"] },
+      { simbolo: "AVAX-EUR", nombre: "Avalanche", categoria: "Criptoactivos", tvSymbol: "BINANCE:AVAXEUR", coingeckoId: "avalanche-2", sufijo: " €", keywords: ["avalanche", "avax", "cripto"] },
+      { simbolo: "LINK-EUR", nombre: "Chainlink", categoria: "Criptoactivos", tvSymbol: "BINANCE:LINKEUR", coingeckoId: "chainlink", sufijo: " €", keywords: ["chainlink", "link", "cripto"] },
+      { simbolo: "DOT-EUR", nombre: "Polkadot", categoria: "Criptoactivos", tvSymbol: "BINANCE:DOTEUR", coingeckoId: "polkadot", sufijo: " €", keywords: ["polkadot", "dot", "cripto"] },
+      { simbolo: "LTC-EUR", nombre: "Litecoin", categoria: "Criptoactivos", tvSymbol: "BINANCE:LTCEUR", coingeckoId: "litecoin", sufijo: " €", keywords: ["litecoin", "ltc", "cripto"] },
+      { simbolo: "TRX-EUR", nombre: "TRON", categoria: "Criptoactivos", tvSymbol: "BINANCE:TRXEUR", coingeckoId: "tron", sufijo: " €", keywords: ["tron", "trx", "cripto"] },
+      { simbolo: "SUI-EUR", nombre: "Sui", categoria: "Criptoactivos", tvSymbol: "BINANCE:SUIEUR", coingeckoId: "sui", sufijo: " €", keywords: ["sui", "cripto"] },
+      { simbolo: "NEAR-EUR", nombre: "NEAR Protocol", categoria: "Criptoactivos", tvSymbol: "BINANCE:NEAREUR", coingeckoId: "near", sufijo: " €", keywords: ["near", "cripto", "ia"] },
+      { simbolo: "UNI-EUR", nombre: "Uniswap", categoria: "Criptoactivos", tvSymbol: "BINANCE:UNIEUR", coingeckoId: "uniswap", sufijo: " €", keywords: ["uniswap", "uni", "defi", "cripto"] },
+      { simbolo: "AAVE-EUR", nombre: "Aave", categoria: "Criptoactivos", tvSymbol: "BINANCE:AAVEEUR", coingeckoId: "aave", sufijo: " €", keywords: ["aave", "defi", "cripto"] },
+      { simbolo: "SHIB-EUR", nombre: "Shiba Inu", categoria: "Criptoactivos", tvSymbol: "BINANCE:SHIBEUR", coingeckoId: "shiba-inu", sufijo: " €", keywords: ["shiba", "shib", "cripto"] },
+      { simbolo: "POL-EUR", nombre: "Polygon (POL)", categoria: "Criptoactivos", tvSymbol: "BINANCE:POLEUR", coingeckoId: "polygon-ecosystem-token", sufijo: " €", keywords: ["polygon", "pol", "matic", "cripto"] },
+
+      // --- ACCIONES ESPAÑOLAS (IBEX 35 / BME) ---
+      { simbolo: "SAN.MC", nombre: "Banco Santander", categoria: "Renta variable", tvSymbol: "BME:SAN", keywords: ["santander", "san", "banca", "banco", "ibex"] },
+      { simbolo: "BBVA.MC", nombre: "BBVA", categoria: "Renta variable", tvSymbol: "BME:BBVA", keywords: ["bbva", "banca", "banco", "ibex"] },
+      { simbolo: "CABK.MC", nombre: "CaixaBank", categoria: "Renta variable", tvSymbol: "BME:CABK", keywords: ["caixabank", "caixa", "banca", "banco", "ibex"] },
+      { simbolo: "SAB.MC", nombre: "Banco Sabadell", categoria: "Renta variable", tvSymbol: "BME:SAB", keywords: ["sabadell", "banca", "banco", "ibex"] },
+      { simbolo: "BKT.MC", nombre: "Bankinter", categoria: "Renta variable", tvSymbol: "BME:BKT", keywords: ["bankinter", "banca", "banco", "ibex"] },
+      { simbolo: "UNI.MC", nombre: "Unicaja Banco", categoria: "Renta variable", tvSymbol: "BME:UNI", keywords: ["unicaja", "banca", "ibex"] },
+      { simbolo: "ITX.MC", nombre: "Inditex", categoria: "Renta variable", tvSymbol: "BME:ITX", keywords: ["inditex", "zara", "textil", "ibex"] },
+      { simbolo: "IBE.MC", nombre: "Iberdrola", categoria: "Renta variable", tvSymbol: "BME:IBE", keywords: ["iberdrola", "energia", "renovables", "ibex"] },
+      { simbolo: "REP.MC", nombre: "Repsol", categoria: "Renta variable", tvSymbol: "BME:REP", keywords: ["repsol", "petroleo", "energia", "ibex"] },
+      { simbolo: "TEF.MC", nombre: "Telefónica", categoria: "Renta variable", tvSymbol: "BME:TEF", keywords: ["telefonica", "telecom", "ibex"] },
+      { simbolo: "FER.MC", nombre: "Ferrovial", categoria: "Renta variable", tvSymbol: "BME:FER", keywords: ["ferrovial", "infraestructuras", "ibex"] },
+      { simbolo: "ACS.MC", nombre: "ACS", categoria: "Renta variable", tvSymbol: "BME:ACS", keywords: ["acs", "construccion", "ibex"] },
+      { simbolo: "AENA.MC", nombre: "Aena", categoria: "Renta variable", tvSymbol: "BME:AENA", keywords: ["aena", "aeropuertos", "ibex"] },
+      { simbolo: "IAG.MC", nombre: "IAG (Iberia)", categoria: "Renta variable", tvSymbol: "BME:IAG", keywords: ["iag", "iberia", "aerolineas", "ibex"] },
+      { simbolo: "MAP.MC", nombre: "Mapfre", categoria: "Renta variable", tvSymbol: "BME:MAP", keywords: ["mapfre", "seguros", "ibex"] },
+      { simbolo: "MRL.MC", nombre: "Merlin Properties", categoria: "Renta variable", tvSymbol: "BME:MRL", keywords: ["merlin", "socimi", "inmobiliario", "ibex"] },
+      { simbolo: "COL.MC", nombre: "Inmobiliaria Colonial", categoria: "Renta variable", tvSymbol: "BME:COL", keywords: ["colonial", "socimi", "inmobiliario", "ibex"] },
+      { simbolo: "ENG.MC", nombre: "Enagás", categoria: "Renta variable", tvSymbol: "BME:ENG", keywords: ["enagas", "gas", "energia", "ibex"] },
+      { simbolo: "NTGY.MC", nombre: "Naturgy", categoria: "Renta variable", tvSymbol: "BME:NTGY", keywords: ["naturgy", "gas", "energia", "ibex"] },
+      { simbolo: "RED.MC", nombre: "Redeia", categoria: "Renta variable", tvSymbol: "BME:RED", keywords: ["redeia", "red electrica", "energia", "ibex"] },
+      { simbolo: "ELE.MC", nombre: "Endesa", categoria: "Renta variable", tvSymbol: "BME:ELE", keywords: ["endesa", "energia", "ibex"] },
+      { simbolo: "ANA.MC", nombre: "Acciona", categoria: "Renta variable", tvSymbol: "BME:ANA", keywords: ["acciona", "renovables", "ibex"] },
+      { simbolo: "ANE.MC", nombre: "Acciona Energía", categoria: "Renta variable", tvSymbol: "BME:ANE", keywords: ["acciona energia", "renovables", "ibex"] },
+      { simbolo: "GRF.MC", nombre: "Grifols", categoria: "Renta variable", tvSymbol: "BME:GRF", keywords: ["grifols", "salud", "farmaceutica", "ibex"] },
+      { simbolo: "CLNX.MC", nombre: "Cellnex", categoria: "Renta variable", tvSymbol: "BME:CLNX", keywords: ["cellnex", "telecom", "torres", "ibex"] },
+      { simbolo: "AMS.MC", nombre: "Amadeus IT", categoria: "Renta variable", tvSymbol: "BME:AMS", keywords: ["amadeus", "tecnologia", "turismo", "ibex"] },
+      { simbolo: "FDR.MC", nombre: "Fluidra", categoria: "Renta variable", tvSymbol: "BME:FDR", keywords: ["fluidra", "ibex"] },
+      { simbolo: "LOG.MC", nombre: "Logista", categoria: "Renta variable", tvSymbol: "BME:LOG", keywords: ["logista", "ibex"] },
+      { simbolo: "ROVI.MC", nombre: "Laboratorios Rovi", categoria: "Renta variable", tvSymbol: "BME:ROVI", keywords: ["rovi", "farmaceutica", "salud", "ibex"] },
+      { simbolo: "SLR.MC", nombre: "Solaria", categoria: "Renta variable", tvSymbol: "BME:SLR", keywords: ["solaria", "solar", "renovables", "ibex"] },
+      { simbolo: "TRE.MC", nombre: "Técnicas Reunidas", categoria: "Renta variable", tvSymbol: "BME:TRE", keywords: ["tecnicas reunidas", "ingenieria", "energia", "ibex"] },
+      { simbolo: "PUIG.MC", nombre: "Puig Brands", categoria: "Renta variable", tvSymbol: "BME:PUIG", keywords: ["puig", "lujo", "ibex"] },
+
+      // --- ACCIONES EE. UU. Y EUROPA ---
+      { simbolo: "AAPL", nombre: "Apple Inc.", categoria: "Renta variable", tvSymbol: "NASDAQ:AAPL", keywords: ["apple", "iphone", "tecnologia", "nasdaq"] },
+      { simbolo: "MSFT", nombre: "Microsoft", categoria: "Renta variable", tvSymbol: "NASDAQ:MSFT", keywords: ["microsoft", "ia", "cloud", "tecnologia", "nasdaq"] },
+      { simbolo: "NVDA", nombre: "NVIDIA", categoria: "Renta variable", tvSymbol: "NASDAQ:NVDA", keywords: ["nvidia", "nvda", "ia", "semiconductores", "chips"] },
+      { simbolo: "GOOGL", nombre: "Alphabet (Google)", categoria: "Renta variable", tvSymbol: "NASDAQ:GOOGL", keywords: ["google", "alphabet", "ia", "tecnologia"] },
+      { simbolo: "AMZN", nombre: "Amazon", categoria: "Renta variable", tvSymbol: "NASDAQ:AMZN", keywords: ["amazon", "aws", "cloud", "tecnologia"] },
+      { simbolo: "META", nombre: "Meta Platforms", categoria: "Renta variable", tvSymbol: "NASDAQ:META", keywords: ["meta", "facebook", "ia", "tecnologia"] },
+      { simbolo: "TSLA", nombre: "Tesla", categoria: "Renta variable", tvSymbol: "NASDAQ:TSLA", keywords: ["tesla", "vehiculos electricos", "ia"] },
+      { simbolo: "AVGO", nombre: "Broadcom", categoria: "Renta variable", tvSymbol: "NASDAQ:AVGO", keywords: ["broadcom", "semiconductores", "ia"] },
+      { simbolo: "AMD", nombre: "AMD", categoria: "Renta variable", tvSymbol: "NASDAQ:AMD", keywords: ["amd", "semiconductores", "chips", "ia"] },
+      { simbolo: "NFLX", nombre: "Netflix", categoria: "Renta variable", tvSymbol: "NASDAQ:NFLX", keywords: ["netflix", "streaming"] },
+      { simbolo: "JPM", nombre: "JPMorgan Chase", categoria: "Renta variable", tvSymbol: "NYSE:JPM", keywords: ["jpmorgan", "banca", "banco", "eeuu"] },
+      { simbolo: "BRK.B", nombre: "Berkshire Hathaway", categoria: "Renta variable", tvSymbol: "NYSE:BRK.B", keywords: ["berkshire", "buffett"] },
+      { simbolo: "V", nombre: "Visa", categoria: "Renta variable", tvSymbol: "NYSE:V", keywords: ["visa", "pagos", "fintech"] },
+      { simbolo: "MA", nombre: "Mastercard", categoria: "Renta variable", tvSymbol: "NYSE:MA", keywords: ["mastercard", "pagos", "fintech"] },
+      { simbolo: "PLTR", nombre: "Palantir Technologies", categoria: "Renta variable", tvSymbol: "NASDAQ:PLTR", keywords: ["palantir", "ia", "software"] },
+      { simbolo: "COIN", nombre: "Coinbase Global", categoria: "Renta variable", tvSymbol: "NASDAQ:COIN", keywords: ["coinbase", "cripto", "bitcoin"] },
+      { simbolo: "MSTR", nombre: "Strategy (MicroStrategy)", categoria: "Renta variable", tvSymbol: "NASDAQ:MSTR", keywords: ["microstrategy", "strategy", "bitcoin", "cripto"] },
+      { simbolo: "ASML.AS", nombre: "ASML Holding", categoria: "Renta variable", tvSymbol: "EURONEXT:ASML", keywords: ["asml", "semiconductores", "europa"] },
+      { simbolo: "MC.PA", nombre: "LVMH", categoria: "Renta variable", tvSymbol: "EURONEXT:MC", keywords: ["lvmh", "lujo", "europa"] },
+      { simbolo: "SAP.DE", nombre: "SAP SE", categoria: "Renta variable", tvSymbol: "XETR:SAP", keywords: ["sap", "software", "alemania", "europa"] },
+      { simbolo: "ALV.DE", nombre: "Allianz", categoria: "Renta variable", tvSymbol: "XETR:ALV", keywords: ["allianz", "seguros", "alemania"] },
+      { simbolo: "AIR.PA", nombre: "Airbus", categoria: "Renta variable", tvSymbol: "EURONEXT:AIR", keywords: ["airbus", "aeroespacial", "europa"] },
+      { simbolo: "NVO", nombre: "Novo Nordisk", categoria: "Renta variable", tvSymbol: "NYSE:NVO", keywords: ["novo nordisk", "farmaceutica", "salud"] },
+
+      // --- ÍNDICES Y ETFs ---
+      { simbolo: "^GDAXI", nombre: "DAX 40 (Alemania)", categoria: "Renta variable", tvSymbol: "XETR:DAX", keywords: ["dax", "alemania", "europa"] },
+      { simbolo: "^FCHI", nombre: "CAC 40 (Francia)", categoria: "Renta variable", tvSymbol: "EURONEXT:PX1", keywords: ["cac", "francia", "europa"] },
+      { simbolo: "^FTSE", nombre: "FTSE 100 (Reino Unido)", categoria: "Renta variable", tvSymbol: "TVC:UKX", keywords: ["ftse", "reino unido", "londres"] },
+      { simbolo: "^N225", nombre: "Nikkei 225 (Japón)", categoria: "Renta variable", tvSymbol: "TVC:NI225", keywords: ["nikkei", "japon", "asia"] },
+      { simbolo: "^DJI", nombre: "Dow Jones Industrial", categoria: "Renta variable", tvSymbol: "DJ:DJI", keywords: ["dow jones", "wall street", "eeuu"] },
+      { simbolo: "^VIX", nombre: "Índice VIX (Volatilidad)", categoria: "Renta variable", tvSymbol: "TVC:VIX", keywords: ["vix", "volatilidad", "miedo"] },
+      { simbolo: "VWCE.DE", nombre: "Vanguard FTSE All-World ETF", categoria: "Renta variable", tvSymbol: "XETR:VWCE", keywords: ["vwce", "vanguard", "etf", "global", "msci"] },
+      { simbolo: "IWDA.AS", nombre: "iShares Core MSCI World ETF", categoria: "Renta variable", tvSymbol: "EURONEXT:IWDA", keywords: ["iwda", "msci world", "etf", "global"] },
+      { simbolo: "SPY", nombre: "SPDR S&P 500 ETF", categoria: "Renta variable", tvSymbol: "AMEX:SPY", keywords: ["spy", "sp500", "etf", "eeuu"] },
+      { simbolo: "QQQ", nombre: "Invesco QQQ (Nasdaq 100)", categoria: "Renta variable", tvSymbol: "NASDAQ:QQQ", keywords: ["qqq", "nasdaq", "etf", "tecnologia"] },
+
+      // --- MATERIAS PRIMAS Y DIVISAS ---
+      { simbolo: "CL=F", nombre: "Petróleo WTI", categoria: "Materias primas", tvSymbol: "TVC:USOIL", keywords: ["wti", "petroleo", "crudo", "energia"] },
+      { simbolo: "NG=F", nombre: "Gas Natural", categoria: "Materias primas", tvSymbol: "TVC:NATURALGAS", keywords: ["gas", "energia", "materias primas"] },
+      { simbolo: "SI=F", nombre: "Plata", categoria: "Materias primas", tvSymbol: "TVC:SILVER", keywords: ["plata", "silver", "metales"] },
+      { simbolo: "HG=F", nombre: "Cobre", categoria: "Materias primas", tvSymbol: "COMEX:HG1!", keywords: ["cobre", "copper", "metales"] },
+      { simbolo: "EURGBP=X", nombre: "EUR/GBP", categoria: "Materias primas", tvSymbol: "FX:EURGBP", keywords: ["eurgbp", "libra", "euro", "divisas"] },
+      { simbolo: "USDJPY=X", nombre: "USD/JPY", categoria: "Materias primas", tvSymbol: "FX:USDJPY", keywords: ["usdjpy", "yen", "dolar", "divisas"] },
+      { simbolo: "EURCHF=X", nombre: "EUR/CHF", categoria: "Materias primas", tvSymbol: "FX:EURCHF", keywords: ["eurchf", "franco suizo", "divisas"] }
+    ];
+
+    // =========================================================================
+    // 3. DATOS DE RESPALDO INICIAL (SOLO SI data.json AÚN NO EXISTE)
+    // =========================================================================
     const DEFAULT_DATA = {
       fecha: "22/12/2026 09:00",
+      edicion: "Mañana (respaldo local)",
       resumen_ejecutivo: [
         "Cuarta sesión consecutiva de alzas en Wall Street y Europa: S&P 500 (+0,66%, 7.349,16 pts), IBEX 35 (+0,76%, 19.147,81 pts) y Euro Stoxx 50 (+0,73%, 6.165,35 pts).",
         "Tensión en renta fija con el Treasury EE. UU. a 10 años en el 5,02% (+4 pb), mientras el mercado descuenta un 83% de probabilidad de otra subida de tipos de la Fed en enero.",
         "El bono español a 10 años repunta al 3,75% y el Bund alemán al 3,20%, dejando la prima de riesgo de España en unos contenidos 54,7 puntos básicos.",
         "Rotación sectorial fuera de tecnología cara: los semiconductores ceden un 0,67% mientras los inversores diversifican hacia energía, inmobiliario y estrategias equiponderadas.",
-        "El crudo Brent descansa en 90,93 $/barril (-0,40% diario, pero +49% anual), el oro recorta un 0,30% (3.627 $/onza) y Ethereum cae un 3,25% (1.501 $)."
+        "En euros (EUR/USD 1,0686), el barril de Brent se sitúa en 85,09 € (-0,40%) y el oro en 3.394,16 € (-0,30%). Criptomonedas actualizándose en directo vía CoinGecko."
       ],
       noticias: [
         {
@@ -264,10 +552,10 @@
           url: "https://cincodias.elpais.com/"
         },
         {
-          titulo: "El petróleo Brent consolida sobre los 90 dólares por barril en la recta final de 2026",
+          titulo: "El petróleo Brent consolida sobre los 85 € por barril en la recta final de 2026",
           fuente: "Financial Times",
           categoria: "Materias Primas",
-          resumen: "El encarecimiento interanual cercano al 49% mantiene la presión sobre la inflación de costes y los bancos centrales.",
+          resumen: "El encarecimiento interanual mantiene la presión sobre la inflación de costes y los bancos centrales.",
           url: "https://www.ft.com/markets"
         },
         {
@@ -285,202 +573,587 @@
           url: "https://www.eleconomista.es/"
         },
         {
-          titulo: "Volatilidad en el mercado cripto: Ethereum cede un 3,25% mientras Bitcoin resiste",
+          titulo: "Volatilidad en el mercado cripto con Bitcoin y Ethereum pendientes de los bonos",
           fuente: "CoinDesk",
           categoria: "Criptoactivos",
-          resumen: "El par BTC/ETH sube un 2,02% en una jornada condicionada por el repunte de las rentabilidades de los bonos soberanos.",
+          resumen: "El repunte de las rentabilidades de la deuda soberana condiciona la liquidez en Bitcoin, Ethereum y principales altcoins.",
           url: "https://www.coindesk.com/"
         }
       ],
       mercados: [
-        { activo: "IBEX 35", categoria: "Renta variable", nivel: 19147.81, sufijo: " pts", varNum: 0.76, variacion: "+0,76%", lectura: "Rebote por tercera sesión consecutiva tras mínimos semanales." },
-        { activo: "Euro Stoxx 50", categoria: "Renta variable", nivel: 6165.35, sufijo: " pts", varNum: 0.73, variacion: "+0,73%", lectura: "Consolidación alcista por encima de los 6.100 puntos." },
-        { activo: "S&P 500", categoria: "Renta variable", nivel: 7349.16, sufijo: " pts", varNum: 0.66, variacion: "+0,66%", lectura: "Cuarta subida seguida, su mejor racha desde octubre." },
-        { activo: "Nasdaq 100", categoria: "Renta variable", nivel: 25017.28, sufijo: " pts", varNum: 0.52, variacion: "+0,52%", lectura: "Recupera los 25.000 pts pese al freno de semiconductores." },
-        { activo: "MSCI Emerging Markets", categoria: "Renta variable", nivel: 1115.40, sufijo: " pts", varNum: 0.41, variacion: "+0,41%", lectura: "Valoración contenida (PER forward 8,06x) y dividendo 2,30%." },
-        { activo: "Bono español 10A", categoria: "Renta fija", nivel: 3.75, sufijo: "%", varNum: 0.02, variacion: "+2 pb", lectura: "Prima de riesgo estable en 54,7 pb frente a Alemania." },
-        { activo: "Bund alemán 10A", categoria: "Renta fija", nivel: 3.20, sufijo: "%", varNum: 0.01, variacion: "+1 pb", lectura: "Presionado por precios de producción en la zona euro." },
-        { activo: "Treasury EE. UU. 10A", categoria: "Renta fija", nivel: 5.02, sufijo: "%", varNum: 0.04, variacion: "+4 pb", lectura: "En el 5%, máximo de dos semanas antes del dato PCE." },
-        { activo: "EUR/USD", categoria: "Materias primas", nivel: 1.0686, sufijo: "", varNum: 0.22, variacion: "+0,22%", lectura: "Ligero rebote técnico del euro pese al diferencial de tipos." },
-        { activo: "Brent", categoria: "Materias primas", nivel: 90.93, sufijo: " $", varNum: -0.40, variacion: "-0,40%", lectura: "Respiro diario, pero casi +49% más caro que hace un año." },
-        { activo: "Oro", categoria: "Materias primas", nivel: 3627.00, sufijo: " $", varNum: -0.30, variacion: "-0,30%", lectura: "Toma de beneficios moderada ante tipos reales elevados." },
-        { activo: "Bitcoin (BTC)", categoria: "Criptoactivos", nivel: 46380.00, sufijo: " $", varNum: 2.02, variacion: "+2,02%", lectura: "Fortaleza relativa frente a Ethereum en la apertura." },
-        { activo: "Ethereum (ETH)", categoria: "Criptoactivos", nivel: 1501.00, sufijo: " $", varNum: -3.25, variacion: "-3,25%", lectura: "Presión bajista en 24h con alta volatilidad intradiaria." }
+        { activo: "IBEX 35", simbolo: "^IBEX", categoria: "Renta variable", nivel: 19147.81, sufijo: " pts", varNum: 0.76, variacion: "+0,76%", tvSymbol: "BME:IBEX", keywords: ["ibex", "espana", "bolsa espanola", "banca", "santander"], lectura: "Rebote por tercera sesión consecutiva tras mínimos semanales." },
+        { activo: "Euro Stoxx 50", simbolo: "^STOXX50E", categoria: "Renta variable", nivel: 6165.35, sufijo: " pts", varNum: 0.73, variacion: "+0,73%", tvSymbol: "INDEX:SX5E", keywords: ["euro stoxx", "eurozona", "europa", "bce"], lectura: "Consolidación alcista por encima de los 6.100 puntos." },
+        { activo: "S&P 500", simbolo: "^GSPC", categoria: "Renta variable", nivel: 7349.16, sufijo: " pts", varNum: 0.66, variacion: "+0,66%", tvSymbol: "SP:SPX", keywords: ["s&p", "wall street", "ee. uu.", "eeuu", "bolsa"], lectura: "Cuarta subida seguida, su mejor racha desde octubre." },
+        { activo: "Nasdaq 100", simbolo: "^NDX", categoria: "Renta variable", nivel: 25017.28, sufijo: " pts", varNum: 0.52, variacion: "+0,52%", tvSymbol: "NASDAQ:NDX", keywords: ["nasdaq", "tecnolog", "ia", "semiconductores", "wall street"], lectura: "Recupera los 25.000 pts pese al freno de semiconductores." },
+        { activo: "MSCI Emerging Markets", simbolo: "EEM", categoria: "Renta variable", nivel: 44.10, sufijo: " $", varNum: 0.41, variacion: "+0,41%", tvSymbol: "AMEX:EEM", keywords: ["emergentes", "msci", "china", "india", "latinoamerica"], lectura: "Proxy ETF EEM; valoración atractiva en mercados emergentes." },
+        { activo: "Bono español 10A", simbolo: "ES10Y", categoria: "Renta fija", nivel: 3.75, sufijo: "%", varNum: 0.02, variacion: "+2 pb", tvSymbol: "TVC:ES10Y", keywords: ["bono espanol", "espana", "prima de riesgo", "renta fija", "deuda"], lectura: "Prima de riesgo estable en 54,7 pb frente a Alemania." },
+        { activo: "Bund alemán 10A", simbolo: "DE10Y", categoria: "Renta fija", nivel: 3.20, sufijo: "%", varNum: 0.01, variacion: "+1 pb", tvSymbol: "TVC:DE10Y", keywords: ["bund", "alemania", "renta fija", "bce", "deuda"], lectura: "Presionado por precios de producción en la zona euro." },
+        { activo: "Treasury EE. UU. 10A", simbolo: "^TNX", categoria: "Renta fija", nivel: 5.02, sufijo: "%", varNum: 0.04, variacion: "+4 pb", tvSymbol: "TVC:US10Y", keywords: ["treasury", "bono", "renta fija", "fed", "pce", "tipos"], lectura: "En el 5%, máximo de dos semanas antes del dato PCE." },
+        { activo: "EUR/USD", simbolo: "EURUSD=X", categoria: "Materias primas", nivel: 1.0686, sufijo: "", varNum: 0.22, variacion: "+0,22%", tvSymbol: "FX:EURUSD", keywords: ["eur/usd", "euro", "dolar", "divisas", "bce", "fed"], lectura: "Tipo de cambio usado para convertir materias primas a euros." },
+        { activo: "Brent", simbolo: "BZ=F", categoria: "Materias primas", nivel: 85.09, sufijo: " €", varNum: -0.40, variacion: "-0,40%", tvSymbol: "TVC:UKOIL", keywords: ["brent", "petroleo", "crudo", "opep", "opec", "energia"], lectura: "Respiro diario en euros (equiv. 90,93 $ / barril)." },
+        { activo: "Oro", simbolo: "GC=F", categoria: "Materias primas", nivel: 3394.16, sufijo: " €", varNum: -0.30, variacion: "-0,30%", tvSymbol: "TVC:GOLD", keywords: ["oro", "gold", "refugio", "metales"], lectura: "Toma de beneficios moderada ante tipos reales elevados." },
+        { activo: "Bitcoin (BTC)", simbolo: "BTC-EUR", categoria: "Criptoactivos", nivel: null, sufijo: " €", varNum: null, variacion: "Cargando...", tvSymbol: "BINANCE:BTCEUR", coingeckoId: "bitcoin", keywords: ["bitcoin", "btc", "cripto"], lectura: "Precio y variación 24h en euros en directo vía CoinGecko." },
+        { activo: "Ethereum (ETH)", simbolo: "ETH-EUR", categoria: "Criptoactivos", nivel: null, sufijo: " €", varNum: null, variacion: "Cargando...", tvSymbol: "BINANCE:ETHEUR", coingeckoId: "ethereum", keywords: ["ethereum", "eth", "ether", "cripto"], lectura: "Precio y variación 24h en euros en directo vía CoinGecko." }
       ],
       macro: {
-        espana_euro: "La inflación de la eurozona tocó pico en el 4,0% en octubre y se espera un 2,9% en 2027. España destaca por una desaceleración más rápida de la subyacente. El mercado contempla que el BCE mantenga un tono restrictivo (posible subida de 25 pb al 2,75%) antes de bajar tipos en 2028.",
-        eeuu: "Con el paro en el 4,0%, la atención se centra en el dato de inflación PCE subyacente (esperado en el 3,4% interanual). Los mercados descuentan un 83% de probabilidad de subida de 25 pb por parte de la Fed en enero.",
-        emergentes: "Inflación media del 6,3% en octubre sin señales de descontrol. Europa del Este mantiene un sesgo restrictivo mientras Turquía avanza en su proceso de desinflación progresiva.",
-        global: "El principal riesgo macro a corto plazo sigue siendo la tensión geopolítica en Oriente Medio y su efecto en la energía, junto con la digestión de las valoraciones en inteligencia artificial."
+        espana_euro: "La inflación de la eurozona tocó pico en el 4,0% en octubre y se espera un 2,9% en 2027. España destaca por una desaceleración más rápida de la subyacente.",
+        eeuu: "Con el paro en el 4,0%, la atención se centra en el dato de inflación PCE subyacente y las próximas decisiones de la Reserva Federal.",
+        emergentes: "Inflación media del 6,3% en octubre sin señales de descontrol. Europa del Este mantiene un sesgo restrictivo mientras Turquía continúa desinflacionando.",
+        global: "El principal riesgo macro sigue siendo la tensión geopolítica en Oriente Medio y su impacto en la energía, junto con la digestión de valoraciones en IA."
       },
       areas_clave: {
-        cripto: "Divergencia entre Bitcoin (mejor tono relativo) y Ethereum (-3,25% en 1.501 $), condicionados por la liquidez global y el Treasury a 10 años en el 5%.",
-        materias_primas_divisas: "Brent en 90,93 $/barril (+49% interanual) y oro en 3.627 $/onza. El EUR/USD rebota levemente hasta 1,0686, aunque el dólar sigue respaldado por los tipos.",
-        ma_ipos: "En España destaca la reordenación del IBEX 35 (vuelta prevista de Técnicas Reunidas y salida de Acciona Energía) y el foco en valoraciones de centros de datos.",
-        finanzas_personales_espana: "Con el bono español 10A en el 3,75%, las Letras del Tesoro y fondos monetarios mantienen atractivo para la liquidez. En hipotecas, el entorno de tipos altos refuerza comparar opciones fijas y mixtas."
+        cripto: "Bitcoin y Ethereum siguen condicionados por la liquidez global y el repunte del Treasury a 10 años al 5%.",
+        materias_primas_divisas: "Brent consolidado sobre los 85 €/barril y oro en el entorno de los 3.394 €/onza. EUR/USD en 1,0686.",
+        ma_ipos: "En España destaca la reordenación del IBEX 35 y el escrutinio sobre valoraciones en centros de datos.",
+        finanzas_personales_espana: "Con el bono español 10A en el 3,75%, las Letras del Tesoro y fondos monetarios mantienen atractivo. En hipotecas conviene comparar fijo y mixto."
       },
       sectores: [
         { sector: "Banca comercial y de inversión", comportamiento: "Favorable", claves: "La curva de tipos alta y la prima de riesgo en 54,7 pb respaldan el margen de intereses." },
-        { sector: "Seguros y reaseguros", comportamiento: "Estable / Positivo", claves: "Las carteras de bonos se benefician de rentabilidades de reinversión elevadas (3,75%-5,02%)." },
-        { sector: "Gestión de activos y fondos", comportamiento: "Mixto", claves: "Trasvase de flujos desde ETFs tecnológicos hacia fondos diversificados, equiponderados y renta fija." },
-        { sector: "Tecnología e inteligencia artificial", comportamiento: "Volátil", claves: "El mercado exige retorno real sobre el fuerte capex en centros de datos; semiconductores -0,67%." },
-        { sector: "Energía y renovables", comportamiento: "Positivo (+10% anual)", claves: "Las petroleras capitalizan el Brent sobre los 90 $; renovables más presionadas por el coste financiero." },
-        { sector: "Inmobiliario (SOCIMIs y REITs)", comportamiento: "Defensivo", claves: "Funciona como diversificador gracias a la actualización de rentas frente a la inflación." }
+        { sector: "Seguros y reaseguros", comportamiento: "Estable / Positivo", claves: "Las carteras de bonos se benefician de rentabilidades de reinversión elevadas." },
+        { sector: "Gestión de activos y fondos", comportamiento: "Mixto", claves: "Trasvase de flujos desde ETFs tecnológicos hacia fondos diversificados y renta fija." },
+        { sector: "Tecnología e inteligencia artificial", comportamiento: "Volátil", claves: "El mercado exige retorno real sobre el fuerte capex en centros de datos." },
+        { sector: "Energía y renovables", comportamiento: "Positivo", claves: "Las petroleras capitalizan el Brent sobre los 85 €; renovables presionadas por tipos." },
+        { sector: "Inmobiliario (SOCIMIs y REITs)", comportamiento: "Defensivo", claves: "Actualización de rentas frente a la inflación como diversificador." }
       ],
       regiones: {
-        espana_euro: "El IBEX 35 inicia el martes en 19.147,81 pts tras tres sesiones al alza, con menor volumen por proximidad festiva.",
-        eeuu: "Wall Street encadena cuatro días en verde con el VIX cayendo a 17,00 pts (-2,24%) a la espera del PCE.",
-        emergentes: "El MSCI EM ofrece valoración atractiva (PER 8,06x) aunque sigue sensible a la fortaleza del dólar.",
-        global: "Con el Treasury en el 5% y la energía +49% anual, la diversificación sectorial y geográfica es clave."
+        espana_euro: "El IBEX 35 consolida por encima de 19.100 pts con menor volumen propio de fechas festivas.",
+        eeuu: "Wall Street encadena cuatro sesiones en verde a la espera del dato de inflación PCE.",
+        emergentes: "El MSCI EM ofrece valoración contenida aunque sensible a la fortaleza del dólar.",
+        global: "La diversificación sectorial y geográfica es clave ante tipos largos elevados y energía cara."
       }
     };
 
+    // =========================================================================
+    // 4. ESTADO DE LA APLICACIÓN
+    // =========================================================================
     let currentData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    let usingLiveData = false;
+    let customSymbols = loadCustomSymbols();
+    let liveCryptoCache = {}; // { coingeckoId: { eur, eur_24h_change } }
+    let lastCryptoFetch = 0;
+    let currentModalAssetKey = null;
+    let autocompleteResults = [];
+    let autocompleteActiveIdx = -1;
+    let searchDebounceTimer = null;
     let indicesChartInstance = null;
     let bondsChartInstance = null;
 
-    // 1. RELOJ EN DIRECTO (Hora peninsular de España) + ESTADO DE BOLSAS
+    function loadCustomSymbols() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCustomSymbols() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customSymbols));
+      } catch (e) {}
+    }
+
+    function buildCombinedMarkets() {
+      const base = (currentData.mercados || []).map((m, idx) => {
+        const item = {
+          ...m,
+          _key: `base:${m.simbolo || m.activo || idx}`,
+          _isCustom: false,
+          _source: usingLiveData ? 'data.json' : 'respaldo local',
+          tvSymbol: m.tvSymbol || guessTradingViewSymbol(m.simbolo || m.activo)
+        };
+        const cgId = m.coingeckoId || inferCoinGeckoId(m.simbolo || m.activo);
+        if (cgId && liveCryptoCache[cgId]) {
+          const live = liveCryptoCache[cgId];
+          item.nivel = live.eur;
+          item.sufijo = ' €';
+          item.varNum = live.eur_24h_change;
+          item.variacion = formatPct(live.eur_24h_change);
+          item._source = 'CoinGecko en vivo';
+        }
+        return item;
+      });
+
+      const baseSymbols = new Set(base.map(x => String(x.simbolo || x.activo).toUpperCase()));
+
+      const custom = customSymbols
+        .filter(c => !baseSymbols.has(String(c.simbolo).toUpperCase()))
+        .map(c => {
+          const live = c.coingeckoId ? liveCryptoCache[c.coingeckoId] : null;
+          return {
+            activo: `${c.nombre}`,
+            simbolo: c.simbolo,
+            categoria: c.categoria || 'Renta variable',
+            nivel: live ? live.eur : null,
+            sufijo: c.sufijo || ' €',
+            varNum: live ? live.eur_24h_change : null,
+            variacion: live ? formatPct(live.eur_24h_change) : 'Widget TV',
+            tvSymbol: c.tvSymbol || guessTradingViewSymbol(c.simbolo),
+            coingeckoId: c.coingeckoId || null,
+            keywords: c.keywords || [normalizeText(c.nombre), normalizeText(c.simbolo)],
+            lectura: c.coingeckoId
+              ? 'Criptomoneda añadida por ti. Precio y variación 24h en euros vía CoinGecko.'
+              : 'Símbolo añadido por ti. Cotización real en el widget de TradingView.',
+            _key: `custom:${c.simbolo}`,
+            _isCustom: true,
+            _source: live ? 'CoinGecko en vivo' : 'TradingView en vivo'
+          };
+        });
+
+      return [...base, ...custom];
+    }
+
+    function inferCoinGeckoId(str) {
+      const s = normalizeText(str);
+      if (s.includes('btc') || s.includes('bitcoin')) return 'bitcoin';
+      if (s.includes('eth') || s.includes('ethereum')) return 'ethereum';
+      const found = SYMBOL_CATALOG.find(x => x.coingeckoId && (normalizeText(x.simbolo) === s || normalizeText(x.nombre) === s));
+      return found ? found.coingeckoId : null;
+    }
+
+    function guessTradingViewSymbol(sym) {
+      const s = String(sym || '').toUpperCase().trim();
+      if (s.includes(':')) return s;
+      if (s.endsWith('.MC')) return `BME:${s.replace('.MC', '')}`;
+      if (s.endsWith('.DE')) return `XETR:${s.replace('.DE', '')}`;
+      if (s.endsWith('.PA') || s.endsWith('.AS')) return `EURONEXT:${s.split('.')[0]}`;
+      if (s.endsWith('-EUR')) return `BINANCE:${s.replace('-EUR', '')}EUR`;
+      if (s.endsWith('=X')) return `FX:${s.replace('=X', '')}`;
+      return s;
+    }
+
+    // =========================================================================
+    // 5. RELOJ EN DIRECTO + ESTADO DE BOLSAS
+    // =========================================================================
     function updateClockAndStatus() {
       const now = new Date();
-      const clockStr = now.toLocaleTimeString('es-ES', {
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('es-ES', {
         timeZone: 'Europe/Madrid',
         hour: '2-digit', minute: '2-digit', second: '2-digit'
       });
-      document.getElementById('live-clock').textContent = clockStr;
 
-      const madridParts = new Intl.DateTimeFormat('en-US', {
+      const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'Europe/Madrid', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false
       }).formatToParts(now);
-      const weekday = madridParts.find(p => p.type === 'weekday')?.value;
-      const h = parseInt(madridParts.find(p => p.type === 'hour')?.value || '0', 10);
-      const m = parseInt(madridParts.find(p => p.type === 'minute')?.value || '0', 10);
+      const weekday = parts.find(p => p.type === 'weekday')?.value;
+      const h = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
+      const m = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
       const mins = h * 60 + m;
       const isWeekend = (weekday === 'Sat' || weekday === 'Sun');
 
-      const euOpen = !isWeekend && mins >= (9 * 60) && mins < (17 * 60 + 30);
-      const usOpen = !isWeekend && mins >= (15 * 60 + 30) && mins < (22 * 60);
+      const euOpen = !isWeekend && mins >= 540 && mins < 1050; // 09:00-17:30 CET
+      const usOpen = !isWeekend && mins >= 930 && mins < 1320; // 15:30-22:00 CET
 
-      const badgeHtml = (name, open) => `
+      const badge = (label, open) => `
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${open
           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
           : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}">
           <span class="w-1.5 h-1.5 rounded-full ${open ? 'bg-emerald-500 pulse-dot' : 'bg-slate-400'}"></span>
-          ${name}: <strong>${open ? 'Abierto' : 'Cerrado'}</strong>
+          ${label}: <strong>${open ? 'Abierto' : 'Cerrado'}</strong>
         </span>`;
 
-      const html = badgeHtml('Europa (IBEX)', euOpen) + badgeHtml('EE. UU. (NYSE)', usOpen) + badgeHtml('Cripto', true);
+      const html = badge('Europa (IBEX)', euOpen) + badge('EE. UU. (NYSE)', usOpen) + badge('Cripto', true);
       document.getElementById('market-status-badges').innerHTML = html;
       document.getElementById('market-status-badges-mobile').innerHTML = html;
     }
 
-    // 2. SIMULACIÓN SUTIL EN DIRECTO PARA LA CINTA DE MERCADOS (TICKER)
-    function renderTicker() {
-      const items = currentData.mercados.map(m => {
-        const isPos = m.varNum >= 0;
-        const color = isPos ? 'text-emerald-400' : 'text-rose-400';
-        const arrow = isPos ? '▲' : '▼';
-        return `<span class="inline-flex items-center gap-1.5">
-          <span class="font-semibold text-white">${m.activo}</span>
-          <span class="font-mono text-slate-300">${formatNivel(m.nivel, m.sufijo)}</span>
-          <span class="font-mono font-semibold ${color}">${arrow} ${m.variacion}</span>
-        </span>`;
-      }).join('');
-      document.getElementById('live-ticker').innerHTML = items + items;
-    }
+    // =========================================================================
+    // 6. COINGECKO EN VIVO (CRIPTO EN EUROS + VARIACIÓN REAL 24H)
+    // =========================================================================
+    async function fetchLiveCryptoPrices(force = false) {
+      const now = Date.now();
+      if (!force && now - lastCryptoFetch < 15000) return;
+      const statusEl = document.getElementById('crypto-live-status');
 
-    function formatNivel(val, sufijo) {
-      if (typeof val !== 'number') return val;
-      if (val < 10) return val.toFixed(sufijo === '%' ? 2 : 4).replace('.', ',') + (sufijo || '');
-      return val.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (sufijo || '');
-    }
-
-    function simulateLiveTick() {
-      // Pequeña oscilación realista en vivo solo en activos cotizados continuamente
-      currentData.mercados.forEach(m => {
-        if (m.categoria === 'Criptoactivos' || m.activo === 'EUR/USD' || m.activo === 'Brent' || m.activo === 'Oro') {
-          const delta = (Math.random() - 0.5) * 0.0008;
-          m.nivel = Math.max(0.01, m.nivel * (1 + delta));
-        }
+      const idsSet = new Set(['bitcoin', 'ethereum']);
+      (currentData.mercados || []).forEach(m => {
+        const id = m.coingeckoId || inferCoinGeckoId(m.simbolo || m.activo);
+        if (id) idsSet.add(id);
       });
-      renderTicker();
-      renderMarketsTable();
+      customSymbols.forEach(c => {
+        if (c.coingeckoId) idsSet.add(c.coingeckoId);
+      });
+
+      const ids = Array.from(idsSet).filter(Boolean).join(',');
+      if (!ids) return;
+
+      try {
+        statusEl.textContent = 'Cripto: actualizando...';
+        const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=eur&include_24hr_change=true`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        Object.keys(data).forEach(k => {
+          if (data[k] && typeof data[k].eur === 'number') {
+            liveCryptoCache[k] = {
+              eur: data[k].eur,
+              eur_24h_change: typeof data[k].eur_24h_change === 'number' ? data[k].eur_24h_change : 0
+            };
+          }
+        });
+        lastCryptoFetch = Date.now();
+        const t = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        statusEl.textContent = `Cripto en vivo (${t})`;
+        statusEl.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+        renderMarketsSection();
+        renderTicker();
+        renderKPIs();
+      } catch (e) {
+        statusEl.textContent = 'Cripto: usando último cierre';
+        statusEl.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+      }
     }
 
-    // 3. RENDERIZAR TODO EL DASHBOARD
+    // =========================================================================
+    // 7. AUTOCOMPLETADO INTELIGENTE Y GESTIÓN DE SÍMBOLOS PERSONALIZADOS
+    // =========================================================================
+    function scoreCatalogMatch(item, queryNorm) {
+      const sym = normalizeText(item.simbolo);
+      const baseSym = sym.replace(/(-eur|\.[a-z]+|=x|=f|\^)/g, '');
+      const name = normalizeText(item.nombre);
+      const kw = (item.keywords || []).map(normalizeText).join(' ');
+      if (baseSym === queryNorm || sym === queryNorm) return 100;
+      if (baseSym.startsWith(queryNorm) || sym.startsWith(queryNorm)) return 85;
+      if (name.startsWith(queryNorm)) return 75;
+      if (name.includes(queryNorm)) return 55;
+      if (sym.includes(queryNorm)) return 50;
+      if (kw.includes(queryNorm)) return 30;
+      return 0;
+    }
+
+    function getLocalSuggestions(query) {
+      const q = normalizeText(query.trim());
+      if (!q) {
+        // Sugerencias rápidas populares si se enfoca vacío
+        return SYMBOL_CATALOG.filter(x =>
+          ['SOL-EUR', 'SAN.MC', 'BBVA.MC', 'ITX.MC', 'NVDA', 'AAPL', 'XRP-EUR', 'VWCE.DE'].includes(x.simbolo)
+        );
+      }
+      return SYMBOL_CATALOG
+        .map(item => ({ item, score: scoreCatalogMatch(item, q) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8)
+        .map(x => x.item);
+    }
+
+    async function searchCoinGeckoSuggestions(query) {
+      const q = query.trim();
+      if (q.length < 2) return [];
+      try {
+        const res = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(q)}`);
+        if (!res.ok) return [];
+        const json = await res.json();
+        return (json.coins || []).slice(0, 5).map(c => {
+          const sym = `${String(c.symbol || '').toUpperCase()}-EUR`;
+          return {
+            simbolo: sym,
+            nombre: c.name,
+            categoria: 'Criptoactivos',
+            tvSymbol: `BINANCE:${String(c.symbol || '').toUpperCase()}EUR`,
+            coingeckoId: c.id,
+            sufijo: ' €',
+            keywords: [normalizeText(c.name), normalizeText(c.symbol), 'cripto'],
+            _fromApi: true
+          };
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderAutocompleteDropdown(results, rawQuery) {
+      const dd = document.getElementById('autocomplete-dropdown');
+      const existing = new Set([
+        ...(currentData.mercados || []).map(m => String(m.simbolo || '').toUpperCase()),
+        ...customSymbols.map(c => String(c.simbolo || '').toUpperCase())
+      ]);
+
+      const cleanQ = rawQuery.trim();
+      let items = [...results];
+
+      // Permitir añadir un ticker libre si no está en sugerencias
+      if (cleanQ.length >= 2) {
+        const upper = cleanQ.toUpperCase();
+        if (!items.some(x => x.simbolo.toUpperCase() === upper)) {
+          items.push({
+            simbolo: upper,
+            nombre: `Ticker personalizado (${upper})`,
+            categoria: 'Renta variable',
+            tvSymbol: guessTradingViewSymbol(upper),
+            keywords: [normalizeText(upper)],
+            _isManual: true
+          });
+        }
+      }
+
+      autocompleteResults = items;
+      autocompleteActiveIdx = -1;
+
+      if (!items.length) {
+        dd.classList.add('hidden');
+        return;
+      }
+
+      dd.innerHTML = items.map((item, idx) => {
+        const added = existing.has(item.simbolo.toUpperCase());
+        const badgeClass = item.categoria === 'Criptoactivos'
+          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+          : 'bg-blue-500/10 text-blue-600 dark:text-blue-400';
+
+        return `
+          <div data-ac-idx="${idx}" class="ac-option px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm truncate">${escapeHtml(item.nombre)}</span>
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                  ${escapeHtml(item.simbolo)}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="px-1.5 py-0.2 rounded ${badgeClass} font-medium">${escapeHtml(item.categoria)}</span>
+                <span class="font-mono">${escapeHtml(item.tvSymbol)}</span>
+                ${item.coingeckoId ? '<span class="text-emerald-600 dark:text-emerald-400">• EUR en vivo</span>' : '<span class="text-blue-500">• Widget TV</span>'}
+              </div>
+            </div>
+            <span class="text-xs font-semibold shrink-0 ${added ? 'text-slate-400' : 'text-blue-600 dark:text-blue-400'}">
+              ${added ? 'Añadido ✓' : '+ Añadir'}
+            </span>
+          </div>`;
+      }).join('');
+
+      dd.classList.remove('hidden');
+
+      dd.querySelectorAll('.ac-option').forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const i = parseInt(el.dataset.acIdx, 10);
+          selectAutocompleteItem(autocompleteResults[i]);
+        });
+      });
+    }
+
+    function updateAutocompleteHighlight() {
+      document.querySelectorAll('.ac-option').forEach((el, idx) => {
+        el.classList.toggle('bg-slate-100', idx === autocompleteActiveIdx);
+        el.classList.toggle('dark:bg-slate-800', idx === autocompleteActiveIdx);
+      });
+    }
+
+    function selectAutocompleteItem(item) {
+      if (!item) return;
+      const input = document.getElementById('add-symbol-input');
+      const dd = document.getElementById('autocomplete-dropdown');
+      const upper = item.simbolo.toUpperCase();
+
+      const existsInBase = (currentData.mercados || []).some(m => String(m.simbolo || '').toUpperCase() === upper);
+      const existsInCustom = customSymbols.some(c => String(c.simbolo || '').toUpperCase() === upper);
+
+      if (!existsInBase && !existsInCustom) {
+        customSymbols.push({
+          simbolo: item.simbolo,
+          nombre: item._isManual ? item.simbolo : item.nombre,
+          categoria: item.categoria,
+          tvSymbol: item.tvSymbol,
+          coingeckoId: item.coingeckoId || null,
+          sufijo: item.sufijo || ' €',
+          keywords: item.keywords || [normalizeText(item.nombre), normalizeText(item.simbolo)]
+        });
+        saveCustomSymbols();
+        if (item.coingeckoId) {
+          fetchLiveCryptoPrices(true);
+        }
+        renderMarketsSection();
+        renderTicker();
+      } else {
+        // Si ya existe, abrimos su ficha técnica directamente
+        const all = buildCombinedMarkets();
+        const found = all.find(m => String(m.simbolo || '').toUpperCase() === upper);
+        if (found) openAssetModal(found._key);
+      }
+
+      input.value = '';
+      document.getElementById('clear-add-input').classList.add('hidden');
+      dd.classList.add('hidden');
+    }
+
+    function removeCustomSymbol(simbolo) {
+      customSymbols = customSymbols.filter(c => String(c.simbolo).toUpperCase() !== String(simbolo).toUpperCase());
+      saveCustomSymbols();
+      renderMarketsSection();
+      renderTicker();
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADO DE SECCIONES
+    // =========================================================================
     function renderAll() {
       document.getElementById('last-updated-badge').textContent = `Actualizado: ${currentData.fecha}`;
+      document.getElementById('edition-badge').textContent = currentData.edicion || 'Edición diaria 9:00 / 21:00';
+      document.getElementById('data-source-note').textContent = usingLiveData
+        ? `Datos reales desde data.json (${currentData.fecha}) + cripto en vivo vía CoinGecko. Pulsa cualquier fila para ver gráfico y noticias.`
+        : `Mostrando respaldo local en euros + cripto en vivo vía CoinGecko. Ejecuta GitHub Actions para generar data.json real.`;
       renderTicker();
       renderKPIs();
       renderSummary();
       renderNews();
-      renderMarketsTable();
+      renderMarketsSection();
       renderMacroAndRegions();
       renderSectorsAndAreas();
       renderCharts();
     }
 
-    function renderKPIs() {
-      const top = ['IBEX 35', 'S&P 500', 'Treasury EE. UU. 10A', 'Brent'];
-      const html = top.map(name => {
-        const m = currentData.mercados.find(x => x.activo === name) || currentData.mercados[0];
-        const isPos = m.varNum >= 0;
-        return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${m.activo}</div>
-          <div class="text-xl md:text-2xl font-extrabold font-mono mt-1">${formatNivel(m.nivel, m.sufijo)}</div>
-          <div class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${isPos ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
-            ${isPos ? '▲' : '▼'} ${m.variacion}
-          </div>
-        </div>`;
+    function renderTicker() {
+      const markets = buildCombinedMarkets();
+      const items = markets.map(m => {
+        const hasVar = m.varNum !== null && m.varNum !== undefined && Number.isFinite(Number(m.varNum));
+        const isPos = hasVar && Number(m.varNum) >= 0;
+        const color = !hasVar ? 'text-slate-400' : (isPos ? 'text-emerald-400' : 'text-rose-400');
+        const arrow = !hasVar ? '•' : (isPos ? '▲' : '▼');
+        return `<button data-asset-key="${escapeHtml(m._key)}" class="inline-flex items-center gap-1.5 hover:opacity-80 transition cursor-pointer">
+          <span class="font-semibold text-white">${escapeHtml(m.activo)}</span>
+          <span class="font-mono text-slate-300">${escapeHtml(formatNivel(m.nivel, m.sufijo))}</span>
+          <span class="font-mono font-semibold ${color}">${arrow} ${escapeHtml(m.variacion)}</span>
+        </button>`;
       }).join('');
-      document.getElementById('kpi-grid').innerHTML = html;
+      document.getElementById('live-ticker').innerHTML = items + items;
+    }
+
+    function renderKPIs() {
+      const markets = buildCombinedMarkets();
+      const top = ['IBEX 35', 'S&P 500', 'Treasury EE. UU. 10A', 'Brent'];
+      document.getElementById('kpi-grid').innerHTML = top.map(name => {
+        const m = markets.find(x => x.activo === name) || markets[0];
+        if (!m) return '';
+        const isPos = Number(m.varNum) >= 0;
+        return `<button data-asset-key="${escapeHtml(m._key)}" class="text-left bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-blue-500/60 transition shadow-sm cursor-pointer">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${escapeHtml(m.activo)}</div>
+          <div class="text-xl md:text-2xl font-extrabold font-mono mt-1">${escapeHtml(formatNivel(m.nivel, m.sufijo))}</div>
+          <div class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${isPos ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+            ${isPos ? '▲' : '▼'} ${escapeHtml(m.variacion)}
+          </div>
+        </button>`;
+      }).join('');
     }
 
     function renderSummary() {
-      document.getElementById('executive-summary-list').innerHTML = currentData.resumen_ejecutivo
+      document.getElementById('executive-summary-list').innerHTML = (currentData.resumen_ejecutivo || [])
         .map(item => `<li class="flex items-start gap-2.5">
           <span class="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
-          <span>${item}</span>
+          <span>${escapeHtml(item)}</span>
         </li>`).join('');
     }
 
     function renderNews() {
-      const list = currentData.noticias || [];
-      document.getElementById('news-grid').innerHTML = list.map(n => `
-        <a href="${n.url || '#'}" target="_blank" rel="noopener noreferrer"
+      document.getElementById('news-grid').innerHTML = (currentData.noticias || []).map(n => `
+        <a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"
            class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-blue-500/60 transition shadow-sm flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">${n.categoria || 'Mercados'}</span>
-              <span class="text-[11px] text-slate-400">${n.fuente || ''}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">${escapeHtml(n.categoria || 'Mercados')}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(n.fuente || '')}</span>
             </div>
-            <h3 class="text-sm font-bold group-hover:text-blue-500 transition leading-snug">${n.titulo}</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">${n.resumen || ''}</p>
+            <h3 class="text-sm font-bold group-hover:text-blue-500 transition leading-snug">${escapeHtml(n.titulo)}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">${escapeHtml(n.resumen || '')}</p>
           </div>
           <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
             Leer más <span>→</span>
           </span>
-        </a>
-      `).join('');
+        </a>`).join('');
+    }
+
+    function renderMarketsSection() {
+      renderMarketsTable();
+      renderCustomTradingViewWidgets();
     }
 
     function renderMarketsTable() {
-      const q = (document.getElementById('market-search')?.value || '').toLowerCase();
+      const q = normalizeText(document.getElementById('market-search')?.value || '');
       const cat = document.getElementById('market-filter')?.value || 'all';
-      const rows = currentData.mercados.filter(m => {
-        const matchQ = m.activo.toLowerCase().includes(q) || (m.lectura || '').toLowerCase().includes(q);
-        const matchCat = cat === 'all' || (m.categoria || '').includes(cat);
+      const all = buildCombinedMarkets();
+
+      const rows = all.filter(m => {
+        const matchQ = !q || normalizeText(m.activo).includes(q) || normalizeText(m.simbolo || '').includes(q) || normalizeText(m.lectura || '').includes(q);
+        const matchCat = cat === 'all' ? true : (cat === 'custom' ? m._isCustom : (m.categoria || '').includes(cat));
         return matchQ && matchCat;
       });
+
       document.getElementById('markets-table-body').innerHTML = rows.map(m => {
-        const isPos = m.varNum >= 0;
-        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-          <td class="py-3 px-3 font-semibold">${m.activo}</td>
-          <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400">${m.categoria || '-'}</td>
-          <td class="py-3 px-3 text-right font-mono font-semibold">${formatNivel(m.nivel, m.sufijo)}</td>
-          <td class="py-3 px-3 text-right font-mono font-semibold ${isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${m.variacion}</td>
-          <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 max-w-xs">${m.lectura || ''}</td>
+        const hasVar = m.varNum !== null && m.varNum !== undefined && Number.isFinite(Number(m.varNum));
+        const isPos = hasVar && Number(m.varNum) >= 0;
+        const varClass = !hasVar ? 'text-slate-400' : (isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+
+        return `<tr data-asset-key="${escapeHtml(m._key)}" class="hover:bg-blue-50/60 dark:hover:bg-slate-800/70 transition cursor-pointer">
+          <td class="py-3 px-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-semibold">${escapeHtml(m.activo)}</span>
+              ${m.simbolo ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${escapeHtml(m.simbolo)}</span>` : ''}
+              ${m._isCustom ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">Añadido</span>` : ''}
+            </div>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(m.categoria || '-')}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold whitespace-nowrap">${escapeHtml(formatNivel(m.nivel, m.sufijo))}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold whitespace-nowrap ${varClass}">${escapeHtml(m.variacion)}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 max-w-xs">${escapeHtml(m.lectura || '')}</td>
+          <td class="py-3 px-2 text-right whitespace-nowrap">
+            ${m._isCustom
+              ? `<button data-remove-sym="${escapeHtml(m.simbolo)}" class="remove-sym-btn text-xs px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 transition" title="Quitar de mi lista">✕</button>`
+              : `<span class="text-xs text-slate-400" title="Abrir ficha técnica">›</span>`}
+          </td>
         </tr>`;
       }).join('');
+    }
+
+    function renderCustomTradingViewWidgets() {
+      const section = document.getElementById('custom-tv-section');
+      const grid = document.getElementById('custom-tv-grid');
+      const tvItems = buildCombinedMarkets().filter(m => m._isCustom && !m.coingeckoId);
+
+      if (!tvItems.length) {
+        section.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      grid.innerHTML = '';
+      const isDark = document.documentElement.classList.contains('dark');
+
+      tvItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 flex flex-col gap-2';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2 text-xs';
+        header.innerHTML = `
+          <span class="font-bold truncate">${escapeHtml(item.activo)} <span class="font-mono text-slate-400 font-normal">(${escapeHtml(item.simbolo)})</span></span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-asset-key="${escapeHtml(item._key)}" class="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold hover:bg-blue-500/20">Ficha</button>
+            <button data-remove-sym="${escapeHtml(item.simbolo)}" class="remove-sym-btn px-1.5 py-0.5 rounded-md text-rose-500 hover:bg-rose-500/10" title="Eliminar">✕</button>
+          </div>`;
+        card.appendChild(header);
+
+        const widgetWrap = document.createElement('div');
+        widgetWrap.className = 'tradingview-widget-container';
+        const widgetInner = document.createElement('div');
+        widgetInner.className = 'tradingview-widget-container__widget';
+        widgetWrap.appendChild(widgetInner);
+
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';
+        script.async = true;
+        script.textContent = JSON.stringify({
+          symbol: item.tvSymbol,
+          width: '100%',
+          isTransparent: true,
+          colorTheme: isDark ? 'dark' : 'light',
+          locale: 'es'
+        });
+        widgetWrap.appendChild(script);
+        card.appendChild(widgetWrap);
+        grid.appendChild(card);
+      });
     }
 
     function renderMacroAndRegions() {
@@ -493,28 +1166,25 @@
       document.getElementById('macro-cards').innerHTML = macroMap.map(item => `
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 class="font-bold text-sm mb-2">${item.t}</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.macro?.[item.k] || ''}</p>
-        </div>
-      `).join('');
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(currentData.macro?.[item.k] || '')}</p>
+        </div>`).join('');
 
       document.getElementById('regions-cards').innerHTML = macroMap.map(item => `
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
           <h4 class="font-semibold text-sm mb-1">${item.t}</h4>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.regiones?.[item.k] || ''}</p>
-        </div>
-      `).join('');
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(currentData.regiones?.[item.k] || '')}</p>
+        </div>`).join('');
     }
 
     function renderSectorsAndAreas() {
       document.getElementById('sectors-grid').innerHTML = (currentData.sectores || []).map(s => `
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
           <div class="flex items-start justify-between gap-2 mb-1.5">
-            <h3 class="font-bold text-sm">${s.sector}</h3>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">${s.comportamiento}</span>
+            <h3 class="font-bold text-sm">${escapeHtml(s.sector)}</h3>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">${escapeHtml(s.comportamiento)}</span>
           </div>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${s.claves}</p>
-        </div>
-      `).join('');
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(s.claves)}</p>
+        </div>`).join('');
 
       const areasMap = [
         { k: 'cripto', t: '₿ Criptomonedas y Activos Digitales' },
@@ -525,9 +1195,8 @@
       document.getElementById('areas-grid').innerHTML = areasMap.map(a => `
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
           <h3 class="font-bold text-sm mb-1.5">${a.t}</h3>
-          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.areas_clave?.[a.k] || ''}</p>
-        </div>
-      `).join('');
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(currentData.areas_clave?.[a.k] || '')}</p>
+        </div>`).join('');
     }
 
     function renderCharts() {
@@ -535,7 +1204,7 @@
       const textColor = isDark ? '#94a3b8' : '#475569';
       const gridColor = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(71,85,105,0.1)';
 
-      const idxData = currentData.mercados.filter(m => m.categoria === 'Renta variable');
+      const idxData = (currentData.mercados || []).filter(m => m.categoria === 'Renta variable' && Number.isFinite(Number(m.varNum)));
       if (indicesChartInstance) indicesChartInstance.destroy();
       indicesChartInstance = new Chart(document.getElementById('indicesChart'), {
         type: 'bar',
@@ -543,8 +1212,8 @@
           labels: idxData.map(x => x.activo.replace('MSCI Emerging Markets', 'MSCI EM')),
           datasets: [{
             label: 'Var. 1D (%)',
-            data: idxData.map(x => x.varNum),
-            backgroundColor: idxData.map(x => x.varNum >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.75)'),
+            data: idxData.map(x => Number(x.varNum)),
+            backgroundColor: idxData.map(x => Number(x.varNum) >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.75)'),
             borderRadius: 6
           }]
         },
@@ -558,7 +1227,7 @@
         }
       });
 
-      const bondData = currentData.mercados.filter(m => m.categoria === 'Renta fija');
+      const bondData = (currentData.mercados || []).filter(m => m.categoria === 'Renta fija' && Number.isFinite(Number(m.nivel)));
       if (bondsChartInstance) bondsChartInstance.destroy();
       bondsChartInstance = new Chart(document.getElementById('bondsChart'), {
         type: 'bar',
@@ -566,7 +1235,7 @@
           labels: bondData.map(x => x.activo),
           datasets: [{
             label: 'Rentabilidad (%)',
-            data: bondData.map(x => typeof x.nivel === 'number' ? x.nivel : parseFloat(x.nivel)),
+            data: bondData.map(x => Number(x.nivel)),
             backgroundColor: ['#3b82f6', '#6366f1', '#8b5cf6'],
             borderRadius: 8
           }]
@@ -582,23 +1251,154 @@
       });
     }
 
-    // 4. INTENTAR CARGAR data.json (actualizado por GitHub Actions)
+    // =========================================================================
+    // 9. MODAL: FICHA TÉCNICA + TRADINGVIEW + FILTRO DE NOTICIAS
+    // =========================================================================
+    function matchNewsForAsset(asset) {
+      const keywords = new Set();
+      const baseName = normalizeText(asset.activo).split('(')[0].trim();
+      if (baseName.length >= 3) keywords.add(baseName);
+      const baseSym = normalizeText(asset.simbolo || '').replace(/(-eur|\.[a-z]+|=x|=f|\^)/g, '').trim();
+      if (baseSym.length >= 3) keywords.add(baseSym);
+      (asset.keywords || []).forEach(k => {
+        const nk = normalizeText(k).trim();
+        if (nk.length >= 2) keywords.add(nk);
+      });
+
+      const kwArray = Array.from(keywords);
+      return (currentData.noticias || []).filter(n => {
+        const hay = normalizeText(`${n.titulo || ''} ${n.resumen || ''} ${n.categoria || ''}`);
+        return kwArray.some(kw => {
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = kw.length <= 3 ? new RegExp(`\\b${escaped}\\b`, 'i') : new RegExp(escaped, 'i');
+          return re.test(hay);
+        });
+      });
+    }
+
+    function renderTradingViewChart(containerId, tvSymbol) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'tradingview-widget-container';
+      wrap.style.width = '100%';
+      wrap.style.height = '100%';
+
+      const widgetDiv = document.createElement('div');
+      widgetDiv.className = 'tradingview-widget-container__widget';
+      widgetDiv.style.width = '100%';
+      widgetDiv.style.height = '100%';
+      wrap.appendChild(widgetDiv);
+
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      script.async = true;
+      script.textContent = JSON.stringify({
+        autosize: true,
+        symbol: tvSymbol,
+        interval: 'D',
+        timezone: 'Europe/Madrid',
+        theme: isDark ? 'dark' : 'light',
+        style: '1',
+        locale: 'es',
+        enable_publishing: false,
+        allow_symbol_change: false,
+        save_image: false,
+        hide_top_toolbar: false,
+        hide_legend: false,
+        support_host: 'https://www.tradingview.com'
+      });
+      wrap.appendChild(script);
+      container.appendChild(wrap);
+    }
+
+    function openAssetModal(assetKey) {
+      const asset = buildCombinedMarkets().find(m => m._key === assetKey);
+      if (!asset) return;
+      currentModalAssetKey = assetKey;
+
+      document.getElementById('modal-title').textContent = asset.activo;
+      document.getElementById('modal-symbol-badge').textContent = asset.simbolo || asset.tvSymbol;
+      document.getElementById('modal-category-badge').textContent = asset.categoria || 'Mercado';
+      document.getElementById('modal-source-badge').textContent = `Fuente: ${asset._source}`;
+      document.getElementById('modal-price').textContent = formatNivel(asset.nivel, asset.sufijo);
+
+      const hasVar = asset.varNum !== null && asset.varNum !== undefined && Number.isFinite(Number(asset.varNum));
+      const isPos = hasVar && Number(asset.varNum) >= 0;
+      const changeEl = document.getElementById('modal-change');
+      changeEl.textContent = asset.variacion || '—';
+      changeEl.className = !hasVar
+        ? 'text-sm font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500'
+        : (isPos
+          ? 'text-sm font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+          : 'text-sm font-mono font-bold px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400');
+
+      document.getElementById('modal-lectura').textContent = asset.lectura || 'Cotización seguida en TradingView.';
+      document.getElementById('modal-tv-symbol-text').textContent = asset.tvSymbol;
+      document.getElementById('modal-tv-link').href = getTradingViewChartUrl(asset.tvSymbol);
+      document.getElementById('modal-tv-news-link').href = getTradingViewNewsUrl(asset.tvSymbol);
+
+      renderTradingViewChart('modal-tv-chart-container', asset.tvSymbol);
+
+      const related = matchNewsForAsset(asset);
+      document.getElementById('modal-news-edition').textContent = `Informe: ${currentData.fecha || ''}`;
+      const newsList = document.getElementById('modal-news-list');
+
+      if (related.length) {
+        newsList.innerHTML = related.map(n => `
+          <a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"
+             class="block p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 hover:border-blue-500/60 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${escapeHtml(n.categoria || 'Mercados')}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(n.fuente || '')}</span>
+            </div>
+            <div class="text-sm font-bold leading-snug">${escapeHtml(n.titulo)}</div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(n.resumen || '')}</p>
+          </a>`).join('');
+      } else {
+        newsList.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">No hay noticias específicas para <strong>${escapeHtml(asset.activo)}</strong> en el último informe guardado.</p>
+            <a href="${getTradingViewNewsUrl(asset.tvSymbol)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+              Consultar últimas noticias en TradingView ↗
+            </a>
+          </div>`;
+      }
+
+      document.getElementById('asset-modal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    }
+
+    function closeAssetModal() {
+      currentModalAssetKey = null;
+      document.getElementById('asset-modal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      document.getElementById('modal-tv-chart-container').innerHTML = '';
+    }
+
+    // =========================================================================
+    // 10. CARGA DE data.json + EVENTOS
+    // =========================================================================
     async function loadExternalData() {
       try {
         const res = await fetch('./data.json?t=' + Date.now());
         if (!res.ok) return;
         const json = await res.json();
-        if (json && json.mercados && Array.isArray(json.mercados)) {
+        if (json && Array.isArray(json.mercados)) {
           currentData = json;
+          usingLiveData = true;
         }
       } catch (e) {
-        // Sin data.json local: usa DEFAULT_DATA sin mostrar errores
+        // Sin data.json local: usa respaldo sin errores
       } finally {
         renderAll();
+        fetchLiveCryptoPrices(true);
       }
     }
 
-    // 5. NAVEGACIÓN Y TEMA
     function switchTab(tabId) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tabId)?.classList.add('active');
@@ -618,6 +1418,20 @@
       if (tabId === 'resumen' || tabId === 'mercados') renderCharts();
     }
 
+    // Delegación global para abrir ficha técnica y eliminar símbolos
+    document.addEventListener('click', (e) => {
+      const rmBtn = e.target.closest('.remove-sym-btn');
+      if (rmBtn) {
+        e.stopPropagation();
+        removeCustomSymbol(rmBtn.dataset.removeSym);
+        return;
+      }
+      const assetEl = e.target.closest('[data-asset-key]');
+      if (assetEl) {
+        openAssetModal(assetEl.dataset.assetKey);
+      }
+    });
+
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -627,15 +1441,86 @@
       html.classList.toggle('dark');
       document.getElementById('theme-icon').textContent = html.classList.contains('dark') ? '☀️' : '🌙';
       renderCharts();
+      renderCustomTradingViewWidgets();
+      if (currentModalAssetKey) openAssetModal(currentModalAssetKey);
     });
 
     document.getElementById('market-search').addEventListener('input', renderMarketsTable);
     document.getElementById('market-filter').addEventListener('change', renderMarketsTable);
+    document.getElementById('crypto-refresh-btn').addEventListener('click', () => fetchLiveCryptoPrices(true));
+
+    // Eventos del input de añadir símbolo con autocompletado
+    const addInput = document.getElementById('add-symbol-input');
+    const clearBtn = document.getElementById('clear-add-input');
+
+    addInput.addEventListener('focus', () => {
+      renderAutocompleteDropdown(getLocalSuggestions(addInput.value), addInput.value);
+    });
+
+    addInput.addEventListener('input', () => {
+      const val = addInput.value;
+      clearBtn.classList.toggle('hidden', !val);
+      const local = getLocalSuggestions(val);
+      renderAutocompleteDropdown(local, val);
+
+      clearTimeout(searchDebounceTimer);
+      if (val.trim().length >= 2) {
+        searchDebounceTimer = setTimeout(async () => {
+          const remote = await searchCoinGeckoSuggestions(val);
+          if (addInput.value !== val) return;
+          const seen = new Set(local.map(x => x.simbolo.toUpperCase()));
+          const merged = [...local, ...remote.filter(r => !seen.has(r.simbolo.toUpperCase()))].slice(0, 10);
+          renderAutocompleteDropdown(merged, val);
+        }, 300);
+      }
+    });
+
+    addInput.addEventListener('keydown', (e) => {
+      const dd = document.getElementById('autocomplete-dropdown');
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (autocompleteResults.length) {
+          autocompleteActiveIdx = (autocompleteActiveIdx + 1) % autocompleteResults.length;
+          updateAutocompleteHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (autocompleteResults.length) {
+          autocompleteActiveIdx = (autocompleteActiveIdx - 1 + autocompleteResults.length) % autocompleteResults.length;
+          updateAutocompleteHighlight();
+        }
+      } else if (e.key === 'Enter') {
+        if (!dd.classList.contains('hidden') && autocompleteResults.length) {
+          e.preventDefault();
+          const idx = autocompleteActiveIdx >= 0 ? autocompleteActiveIdx : 0;
+          selectAutocompleteItem(autocompleteResults[idx]);
+        }
+      } else if (e.key === 'Escape') {
+        dd.classList.add('hidden');
+      }
+    });
+
+    addInput.addEventListener('blur', () => {
+      setTimeout(() => document.getElementById('autocomplete-dropdown').classList.add('hidden'), 150);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      addInput.value = '';
+      clearBtn.classList.add('hidden');
+      addInput.focus();
+      renderAutocompleteDropdown(getLocalSuggestions(''), '');
+    });
+
+    // Cerrar modal
+    document.getElementById('modal-close').addEventListener('click', closeAssetModal);
+    document.getElementById('modal-backdrop').addEventListener('click', closeAssetModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && currentModalAssetKey) closeAssetModal();
+    });
 
     // Arranque
     updateClockAndStatus();
     setInterval(updateClockAndStatus, 1000);
-    setInterval(simulateLiveTick, 3500);
     loadExternalData();
   </script>
 </body>
