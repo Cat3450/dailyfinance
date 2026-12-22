@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finanzas Diario" />
+  <title>Resumen Financiero Diario — En Directo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#3b82f6', 600: '#2563eb' },
+            up: '#10b981',
+            down: '#ef4444'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .ticker-wrap { overflow: hidden; white-space: nowrap; }
+    .ticker-move { display: inline-flex; animation: ticker 35s linear infinite; }
+    .ticker-move:hover { animation-play-state: paused; }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .glass { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 1rem); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 min-h-screen transition-colors duration-200 pb-20 md:pb-8">
+
+  <!-- CINTA DE MERCADOS EN DIRECTO (TICKER) -->
+  <div class="bg-slate-900 text-slate-100 border-b border-slate-800 text-xs py-2 sticky top-0 z-50">
+    <div class="ticker-wrap">
+      <div id="live-ticker" class="ticker-move items-center gap-8 px-4">
+        <!-- Se llena dinámicamente con JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- CABECERA CON RELOJ EN DIRECTO Y ESTADO DE BOLSAS -->
+  <header class="glass bg-white/85 dark:bg-[#0b0f19]/85 border-b border-slate-200 dark:border-slate-800 sticky top-[33px] z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold shadow-lg shadow-blue-500/20">
+          RF
+        </div>
+        <div>
+          <h1 class="text-base md:text-lg font-bold leading-tight">Resumen Financiero</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+              EN DIRECTO
+            </span>
+            <span>•</span>
+            <span id="live-clock" class="font-mono font-semibold text-slate-700 dark:text-slate-200">--:--:--</span>
+            <span class="hidden sm:inline">CET</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estado de mercados -->
+      <div class="hidden lg:flex items-center gap-2 text-xs" id="market-status-badges">
+        <!-- Se calcula automáticamente con JS según hora de Madrid -->
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex items-center gap-2">
+        <span id="last-updated-badge" class="hidden sm:inline-flex text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          Actualizado: cargando...
+        </span>
+        <button id="theme-toggle" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="Cambiar tema">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación escritorio -->
+    <nav class="hidden md:block max-w-7xl mx-auto px-4 border-t border-slate-200/70 dark:border-slate-800/70">
+      <div class="flex items-center gap-1 py-1.5 overflow-x-auto">
+        <button data-tab="resumen" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white">Resumen y Noticias</button>
+        <button data-tab="mercados" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Mercados en Directo</button>
+        <button data-tab="macro" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Macro y Bancos Centrales</button>
+        <button data-tab="sectores" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Sectores y Áreas</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- PESTAÑA 1: RESUMEN Y NOTICIAS DESTACADAS -->
+    <section id="tab-resumen" class="tab-content active space-y-6">
+      <!-- Estado de mercados en móvil -->
+      <div class="lg:hidden flex flex-wrap gap-2 text-xs" id="market-status-badges-mobile"></div>
+
+      <!-- KPIs rápidos -->
+      <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4"></div>
+
+      <!-- Resumen Ejecutivo + Gráfico rápido -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-1.5 h-5 rounded-full bg-blue-500"></span>
+              Resumen Ejecutivo del Día
+            </h2>
+            <span class="text-xs font-medium text-slate-400">Edición diaria 9:00</span>
+          </div>
+          <ul id="executive-summary-list" class="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300"></ul>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+          <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Variación diaria de índices (%)</h3>
+          <div class="relative flex-1 min-h-[220px]">
+            <canvas id="indicesChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTICIAS DESTACADAS -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <span class="w-1.5 h-5 rounded-full bg-emerald-500"></span>
+            Noticias Destacadas
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Fuentes financieras globales</span>
+        </div>
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: MERCADOS EN DIRECTO -->
+    <section id="tab-mercados" class="tab-content space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Pulso de los Mercados</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cotizaciones con actualización simulada intradía de muestra + cierre oficial en data.json</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="market-search" type="text" placeholder="Buscar activo (ej. IBEX, BTC, Oro)..." class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <select id="market-filter" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="all">Todas las categorías</option>
+              <option value="Renta variable">Renta variable</option>
+              <option value="Renta fija">Renta fija / Bonos</option>
+              <option value="Materias primas">Materias primas y Divisas</option>
+              <option value="Criptoactivos">Criptoactivos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-3">Activo / Índice</th>
+                <th class="py-3 px-3">Categoría</th>
+                <th class="py-3 px-3 text-right">Nivel</th>
+                <th class="py-3 px-3 text-right">Var. 1D</th>
+                <th class="py-3 px-3">Lectura clave</th>
+              </tr>
+            </thead>
+            <tbody id="markets-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Rentabilidad de Bonos Soberanos a 10 Años (%)</h3>
+        <div class="relative h-[260px]">
+          <canvas id="bondsChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: MACRO Y BANCOS CENTRALES -->
+    <section id="tab-macro" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="macro-cards"></div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <h2 class="text-lg font-bold">Vista por Regiones e Implicaciones para la Sesión</h2>
+        <div id="regions-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: SECTORES Y ÁREAS CLAVE -->
+    <section id="tab-sectores" class="tab-content space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold">Seguimiento por Sectores</h2>
+        <div id="sectors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold">Resto de Áreas Financieras Clave</h2>
+        <div id="areas-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NAVEGACIÓN INFERIOR (MÓVIL / IPHONE) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 glass bg-white/90 dark:bg-[#0b0f19]/90 border-t border-slate-200 dark:border-slate-800 z-50 pb-safe">
+    <div class="grid grid-cols-4 text-[11px] font-medium">
+      <button data-tab="resumen" class="nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-blue-600 dark:text-blue-400">
+        <span class="text-base">📰</span><span>Resumen</span>
+      </button>
+      <button data-tab="mercados" class="nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <span class="text-base">📈</span><span>Mercados</span>
+      </button>
+      <button data-tab="macro" class="nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <span class="text-base">🏛️</span><span>Macro</span>
+      </button>
+      <button data-tab="sectores" class="nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
+        <span class="text-base">🏭</span><span>Sectores</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // DATOS DE RESPALDO (22 de diciembre de 2026) por si data.json aún no existe
+    const DEFAULT_DATA = {
+      fecha: "22/12/2026 09:00",
+      resumen_ejecutivo: [
+        "Cuarta sesión consecutiva de alzas en Wall Street y Europa: S&P 500 (+0,66%, 7.349,16 pts), IBEX 35 (+0,76%, 19.147,81 pts) y Euro Stoxx 50 (+0,73%, 6.165,35 pts).",
+        "Tensión en renta fija con el Treasury EE. UU. a 10 años en el 5,02% (+4 pb), mientras el mercado descuenta un 83% de probabilidad de otra subida de tipos de la Fed en enero.",
+        "El bono español a 10 años repunta al 3,75% y el Bund alemán al 3,20%, dejando la prima de riesgo de España en unos contenidos 54,7 puntos básicos.",
+        "Rotación sectorial fuera de tecnología cara: los semiconductores ceden un 0,67% mientras los inversores diversifican hacia energía, inmobiliario y estrategias equiponderadas.",
+        "El crudo Brent descansa en 90,93 $/barril (-0,40% diario, pero +49% anual), el oro recorta un 0,30% (3.627 $/onza) y Ethereum cae un 3,25% (1.501 $)."
+      ],
+      noticias: [
+        {
+          titulo: "El Treasury estadounidense a 10 años vuelve al 5% a la espera del PCE",
+          fuente: "Bloomberg / Reuters",
+          categoria: "Renta Fija",
+          resumen: "Los inversores descuentan un 83% de probabilidad de subida de tipos en enero ante la resiliencia del empleo en EE. UU.",
+          url: "https://www.reuters.com/markets/"
+        },
+        {
+          titulo: "El IBEX 35 supera los 19.100 puntos encadenando tres jornadas al alza",
+          fuente: "Expansión / Cinco Días",
+          categoria: "Bolsa Española",
+          resumen: "España lidera el rebote europeo apoyada en banca y energía, mientras se prepara la reordenación del índice selectivo.",
+          url: "https://cincodias.elpais.com/"
+        },
+        {
+          titulo: "El petróleo Brent consolida sobre los 90 dólares por barril en la recta final de 2026",
+          fuente: "Financial Times",
+          categoria: "Materias Primas",
+          resumen: "El encarecimiento interanual cercano al 49% mantiene la presión sobre la inflación de costes y los bancos centrales.",
+          url: "https://www.ft.com/markets"
+        },
+        {
+          titulo: "Rotación en Wall Street: el S&P 500 equiponderado bate al tecnológico",
+          fuente: "CNBC",
+          categoria: "Tecnología e IA",
+          resumen: "Tras el rally de semiconductores e inteligencia artificial, el capital fluye hacia sectores defensivos, energía e inmobiliario.",
+          url: "https://www.cnbc.com/markets/"
+        },
+        {
+          titulo: "España destaca en Europa por una desaceleración más rápida de la inflación subyacente",
+          fuente: "BCE / El Economista",
+          categoria: "Macroeconomía",
+          resumen: "Los últimos datos de diciembre sitúan a la economía española mejor posicionada que el núcleo industrial alemán.",
+          url: "https://www.eleconomista.es/"
+        },
+        {
+          titulo: "Volatilidad en el mercado cripto: Ethereum cede un 3,25% mientras Bitcoin resiste",
+          fuente: "CoinDesk",
+          categoria: "Criptoactivos",
+          resumen: "El par BTC/ETH sube un 2,02% en una jornada condicionada por el repunte de las rentabilidades de los bonos soberanos.",
+          url: "https://www.coindesk.com/"
+        }
+      ],
+      mercados: [
+        { activo: "IBEX 35", categoria: "Renta variable", nivel: 19147.81, sufijo: " pts", varNum: 0.76, variacion: "+0,76%", lectura: "Rebote por tercera sesión consecutiva tras mínimos semanales." },
+        { activo: "Euro Stoxx 50", categoria: "Renta variable", nivel: 6165.35, sufijo: " pts", varNum: 0.73, variacion: "+0,73%", lectura: "Consolidación alcista por encima de los 6.100 puntos." },
+        { activo: "S&P 500", categoria: "Renta variable", nivel: 7349.16, sufijo: " pts", varNum: 0.66, variacion: "+0,66%", lectura: "Cuarta subida seguida, su mejor racha desde octubre." },
+        { activo: "Nasdaq 100", categoria: "Renta variable", nivel: 25017.28, sufijo: " pts", varNum: 0.52, variacion: "+0,52%", lectura: "Recupera los 25.000 pts pese al freno de semiconductores." },
+        { activo: "MSCI Emerging Markets", categoria: "Renta variable", nivel: 1115.40, sufijo: " pts", varNum: 0.41, variacion: "+0,41%", lectura: "Valoración contenida (PER forward 8,06x) y dividendo 2,30%." },
+        { activo: "Bono español 10A", categoria: "Renta fija", nivel: 3.75, sufijo: "%", varNum: 0.02, variacion: "+2 pb", lectura: "Prima de riesgo estable en 54,7 pb frente a Alemania." },
+        { activo: "Bund alemán 10A", categoria: "Renta fija", nivel: 3.20, sufijo: "%", varNum: 0.01, variacion: "+1 pb", lectura: "Presionado por precios de producción en la zona euro." },
+        { activo: "Treasury EE. UU. 10A", categoria: "Renta fija", nivel: 5.02, sufijo: "%", varNum: 0.04, variacion: "+4 pb", lectura: "En el 5%, máximo de dos semanas antes del dato PCE." },
+        { activo: "EUR/USD", categoria: "Materias primas", nivel: 1.0686, sufijo: "", varNum: 0.22, variacion: "+0,22%", lectura: "Ligero rebote técnico del euro pese al diferencial de tipos." },
+        { activo: "Brent", categoria: "Materias primas", nivel: 90.93, sufijo: " $", varNum: -0.40, variacion: "-0,40%", lectura: "Respiro diario, pero casi +49% más caro que hace un año." },
+        { activo: "Oro", categoria: "Materias primas", nivel: 3627.00, sufijo: " $", varNum: -0.30, variacion: "-0,30%", lectura: "Toma de beneficios moderada ante tipos reales elevados." },
+        { activo: "Bitcoin (BTC)", categoria: "Criptoactivos", nivel: 46380.00, sufijo: " $", varNum: 2.02, variacion: "+2,02%", lectura: "Fortaleza relativa frente a Ethereum en la apertura." },
+        { activo: "Ethereum (ETH)", categoria: "Criptoactivos", nivel: 1501.00, sufijo: " $", varNum: -3.25, variacion: "-3,25%", lectura: "Presión bajista en 24h con alta volatilidad intradiaria." }
+      ],
+      macro: {
+        espana_euro: "La inflación de la eurozona tocó pico en el 4,0% en octubre y se espera un 2,9% en 2027. España destaca por una desaceleración más rápida de la subyacente. El mercado contempla que el BCE mantenga un tono restrictivo (posible subida de 25 pb al 2,75%) antes de bajar tipos en 2028.",
+        eeuu: "Con el paro en el 4,0%, la atención se centra en el dato de inflación PCE subyacente (esperado en el 3,4% interanual). Los mercados descuentan un 83% de probabilidad de subida de 25 pb por parte de la Fed en enero.",
+        emergentes: "Inflación media del 6,3% en octubre sin señales de descontrol. Europa del Este mantiene un sesgo restrictivo mientras Turquía avanza en su proceso de desinflación progresiva.",
+        global: "El principal riesgo macro a corto plazo sigue siendo la tensión geopolítica en Oriente Medio y su efecto en la energía, junto con la digestión de las valoraciones en inteligencia artificial."
+      },
+      areas_clave: {
+        cripto: "Divergencia entre Bitcoin (mejor tono relativo) y Ethereum (-3,25% en 1.501 $), condicionados por la liquidez global y el Treasury a 10 años en el 5%.",
+        materias_primas_divisas: "Brent en 90,93 $/barril (+49% interanual) y oro en 3.627 $/onza. El EUR/USD rebota levemente hasta 1,0686, aunque el dólar sigue respaldado por los tipos.",
+        ma_ipos: "En España destaca la reordenación del IBEX 35 (vuelta prevista de Técnicas Reunidas y salida de Acciona Energía) y el foco en valoraciones de centros de datos.",
+        finanzas_personales_espana: "Con el bono español 10A en el 3,75%, las Letras del Tesoro y fondos monetarios mantienen atractivo para la liquidez. En hipotecas, el entorno de tipos altos refuerza comparar opciones fijas y mixtas."
+      },
+      sectores: [
+        { sector: "Banca comercial y de inversión", comportamiento: "Favorable", claves: "La curva de tipos alta y la prima de riesgo en 54,7 pb respaldan el margen de intereses." },
+        { sector: "Seguros y reaseguros", comportamiento: "Estable / Positivo", claves: "Las carteras de bonos se benefician de rentabilidades de reinversión elevadas (3,75%-5,02%)." },
+        { sector: "Gestión de activos y fondos", comportamiento: "Mixto", claves: "Trasvase de flujos desde ETFs tecnológicos hacia fondos diversificados, equiponderados y renta fija." },
+        { sector: "Tecnología e inteligencia artificial", comportamiento: "Volátil", claves: "El mercado exige retorno real sobre el fuerte capex en centros de datos; semiconductores -0,67%." },
+        { sector: "Energía y renovables", comportamiento: "Positivo (+10% anual)", claves: "Las petroleras capitalizan el Brent sobre los 90 $; renovables más presionadas por el coste financiero." },
+        { sector: "Inmobiliario (SOCIMIs y REITs)", comportamiento: "Defensivo", claves: "Funciona como diversificador gracias a la actualización de rentas frente a la inflación." }
+      ],
+      regiones: {
+        espana_euro: "El IBEX 35 inicia el martes en 19.147,81 pts tras tres sesiones al alza, con menor volumen por proximidad festiva.",
+        eeuu: "Wall Street encadena cuatro días en verde con el VIX cayendo a 17,00 pts (-2,24%) a la espera del PCE.",
+        emergentes: "El MSCI EM ofrece valoración atractiva (PER 8,06x) aunque sigue sensible a la fortaleza del dólar.",
+        global: "Con el Treasury en el 5% y la energía +49% anual, la diversificación sectorial y geográfica es clave."
+      }
+    };
+
+    let currentData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    let indicesChartInstance = null;
+    let bondsChartInstance = null;
+
+    // 1. RELOJ EN DIRECTO (Hora peninsular de España) + ESTADO DE BOLSAS
+    function updateClockAndStatus() {
+      const now = new Date();
+      const clockStr = now.toLocaleTimeString('es-ES', {
+        timeZone: 'Europe/Madrid',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      document.getElementById('live-clock').textContent = clockStr;
+
+      const madridParts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Madrid', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false
+      }).formatToParts(now);
+      const weekday = madridParts.find(p => p.type === 'weekday')?.value;
+      const h = parseInt(madridParts.find(p => p.type === 'hour')?.value || '0', 10);
+      const m = parseInt(madridParts.find(p => p.type === 'minute')?.value || '0', 10);
+      const mins = h * 60 + m;
+      const isWeekend = (weekday === 'Sat' || weekday === 'Sun');
+
+      const euOpen = !isWeekend && mins >= (9 * 60) && mins < (17 * 60 + 30);
+      const usOpen = !isWeekend && mins >= (15 * 60 + 30) && mins < (22 * 60);
+
+      const badgeHtml = (name, open) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${open
+          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'}">
+          <span class="w-1.5 h-1.5 rounded-full ${open ? 'bg-emerald-500 pulse-dot' : 'bg-slate-400'}"></span>
+          ${name}: <strong>${open ? 'Abierto' : 'Cerrado'}</strong>
+        </span>`;
+
+      const html = badgeHtml('Europa (IBEX)', euOpen) + badgeHtml('EE. UU. (NYSE)', usOpen) + badgeHtml('Cripto', true);
+      document.getElementById('market-status-badges').innerHTML = html;
+      document.getElementById('market-status-badges-mobile').innerHTML = html;
+    }
+
+    // 2. SIMULACIÓN SUTIL EN DIRECTO PARA LA CINTA DE MERCADOS (TICKER)
+    function renderTicker() {
+      const items = currentData.mercados.map(m => {
+        const isPos = m.varNum >= 0;
+        const color = isPos ? 'text-emerald-400' : 'text-rose-400';
+        const arrow = isPos ? '▲' : '▼';
+        return `<span class="inline-flex items-center gap-1.5">
+          <span class="font-semibold text-white">${m.activo}</span>
+          <span class="font-mono text-slate-300">${formatNivel(m.nivel, m.sufijo)}</span>
+          <span class="font-mono font-semibold ${color}">${arrow} ${m.variacion}</span>
+        </span>`;
+      }).join('');
+      document.getElementById('live-ticker').innerHTML = items + items;
+    }
+
+    function formatNivel(val, sufijo) {
+      if (typeof val !== 'number') return val;
+      if (val < 10) return val.toFixed(sufijo === '%' ? 2 : 4).replace('.', ',') + (sufijo || '');
+      return val.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (sufijo || '');
+    }
+
+    function simulateLiveTick() {
+      // Pequeña oscilación realista en vivo solo en activos cotizados continuamente
+      currentData.mercados.forEach(m => {
+        if (m.categoria === 'Criptoactivos' || m.activo === 'EUR/USD' || m.activo === 'Brent' || m.activo === 'Oro') {
+          const delta = (Math.random() - 0.5) * 0.0008;
+          m.nivel = Math.max(0.01, m.nivel * (1 + delta));
+        }
+      });
+      renderTicker();
+      renderMarketsTable();
+    }
+
+    // 3. RENDERIZAR TODO EL DASHBOARD
+    function renderAll() {
+      document.getElementById('last-updated-badge').textContent = `Actualizado: ${currentData.fecha}`;
+      renderTicker();
+      renderKPIs();
+      renderSummary();
+      renderNews();
+      renderMarketsTable();
+      renderMacroAndRegions();
+      renderSectorsAndAreas();
+      renderCharts();
+    }
+
+    function renderKPIs() {
+      const top = ['IBEX 35', 'S&P 500', 'Treasury EE. UU. 10A', 'Brent'];
+      const html = top.map(name => {
+        const m = currentData.mercados.find(x => x.activo === name) || currentData.mercados[0];
+        const isPos = m.varNum >= 0;
+        return `<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${m.activo}</div>
+          <div class="text-xl md:text-2xl font-extrabold font-mono mt-1">${formatNivel(m.nivel, m.sufijo)}</div>
+          <div class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${isPos ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}">
+            ${isPos ? '▲' : '▼'} ${m.variacion}
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('kpi-grid').innerHTML = html;
+    }
+
+    function renderSummary() {
+      document.getElementById('executive-summary-list').innerHTML = currentData.resumen_ejecutivo
+        .map(item => `<li class="flex items-start gap-2.5">
+          <span class="mt-1.5 w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+          <span>${item}</span>
+        </li>`).join('');
+    }
+
+    function renderNews() {
+      const list = currentData.noticias || [];
+      document.getElementById('news-grid').innerHTML = list.map(n => `
+        <a href="${n.url || '#'}" target="_blank" rel="noopener noreferrer"
+           class="group bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-blue-500/60 transition shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">${n.categoria || 'Mercados'}</span>
+              <span class="text-[11px] text-slate-400">${n.fuente || ''}</span>
+            </div>
+            <h3 class="text-sm font-bold group-hover:text-blue-500 transition leading-snug">${n.titulo}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">${n.resumen || ''}</p>
+          </div>
+          <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
+            Leer más <span>→</span>
+          </span>
+        </a>
+      `).join('');
+    }
+
+    function renderMarketsTable() {
+      const q = (document.getElementById('market-search')?.value || '').toLowerCase();
+      const cat = document.getElementById('market-filter')?.value || 'all';
+      const rows = currentData.mercados.filter(m => {
+        const matchQ = m.activo.toLowerCase().includes(q) || (m.lectura || '').toLowerCase().includes(q);
+        const matchCat = cat === 'all' || (m.categoria || '').includes(cat);
+        return matchQ && matchCat;
+      });
+      document.getElementById('markets-table-body').innerHTML = rows.map(m => {
+        const isPos = m.varNum >= 0;
+        return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+          <td class="py-3 px-3 font-semibold">${m.activo}</td>
+          <td class="py-3 px-3 text-xs text-slate-500 dark:text-slate-400">${m.categoria || '-'}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold">${formatNivel(m.nivel, m.sufijo)}</td>
+          <td class="py-3 px-3 text-right font-mono font-semibold ${isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${m.variacion}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 max-w-xs">${m.lectura || ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderMacroAndRegions() {
+      const macroMap = [
+        { k: 'espana_euro', t: '🇪🇸🇪🇺 España y Zona Euro' },
+        { k: 'eeuu', t: '🇺🇸 Estados Unidos' },
+        { k: 'emergentes', t: '🌎 Mercados Emergentes' },
+        { k: 'global', t: '🌐 Enfoque Global' }
+      ];
+      document.getElementById('macro-cards').innerHTML = macroMap.map(item => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h3 class="font-bold text-sm mb-2">${item.t}</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.macro?.[item.k] || ''}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('regions-cards').innerHTML = macroMap.map(item => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+          <h4 class="font-semibold text-sm mb-1">${item.t}</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.regiones?.[item.k] || ''}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderSectorsAndAreas() {
+      document.getElementById('sectors-grid').innerHTML = (currentData.sectores || []).map(s => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <h3 class="font-bold text-sm">${s.sector}</h3>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">${s.comportamiento}</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${s.claves}</p>
+        </div>
+      `).join('');
+
+      const areasMap = [
+        { k: 'cripto', t: '₿ Criptomonedas y Activos Digitales' },
+        { k: 'materias_primas_divisas', t: '🛢️ Materias Primas y Divisas' },
+        { k: 'ma_ipos', t: '🤝 Fusiones, Adquisiciones e IPOs' },
+        { k: 'finanzas_personales_espana', t: '💼 Finanzas Personales e Inversión (España)' }
+      ];
+      document.getElementById('areas-grid').innerHTML = areasMap.map(a => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+          <h3 class="font-bold text-sm mb-1.5">${a.t}</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${currentData.areas_clave?.[a.k] || ''}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(71,85,105,0.1)';
+
+      const idxData = currentData.mercados.filter(m => m.categoria === 'Renta variable');
+      if (indicesChartInstance) indicesChartInstance.destroy();
+      indicesChartInstance = new Chart(document.getElementById('indicesChart'), {
+        type: 'bar',
+        data: {
+          labels: idxData.map(x => x.activo.replace('MSCI Emerging Markets', 'MSCI EM')),
+          datasets: [{
+            label: 'Var. 1D (%)',
+            data: idxData.map(x => x.varNum),
+            backgroundColor: idxData.map(x => x.varNum >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.75)'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      const bondData = currentData.mercados.filter(m => m.categoria === 'Renta fija');
+      if (bondsChartInstance) bondsChartInstance.destroy();
+      bondsChartInstance = new Chart(document.getElementById('bondsChart'), {
+        type: 'bar',
+        data: {
+          labels: bondData.map(x => x.activo),
+          datasets: [{
+            label: 'Rentabilidad (%)',
+            data: bondData.map(x => typeof x.nivel === 'number' ? x.nivel : parseFloat(x.nivel)),
+            backgroundColor: ['#3b82f6', '#6366f1', '#8b5cf6'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, callback: v => v + '%' }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // 4. INTENTAR CARGAR data.json (actualizado por GitHub Actions)
+    async function loadExternalData() {
+      try {
+        const res = await fetch('./data.json?t=' + Date.now());
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.mercados && Array.isArray(json.mercados)) {
+          currentData = json;
+        }
+      } catch (e) {
+        // Sin data.json local: usa DEFAULT_DATA sin mostrar errores
+      } finally {
+        renderAll();
+      }
+    }
+
+    // 5. NAVEGACIÓN Y TEMA
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId)?.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white'
+          : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-blue-600 dark:text-blue-400'
+          : 'nav-btn-mob py-2.5 flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400';
+      });
+      if (tabId === 'resumen' || tabId === 'mercados') renderCharts();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = html.classList.contains('dark') ? '☀️' : '🌙';
+      renderCharts();
+    });
+
+    document.getElementById('market-search').addEventListener('input', renderMarketsTable);
+    document.getElementById('market-filter').addEventListener('change', renderMarketsTable);
+
+    // Arranque
+    updateClockAndStatus();
+    setInterval(updateClockAndStatus, 1000);
+    setInterval(simulateLiveTick, 3500);
+    loadExternalData();
+  </script>
+</body>
+</html>
